@@ -97,6 +97,8 @@ struct TabRestorationConsumerTests {
             Issue.record("Expected automatic partial topology restoration")
             return
         }
+        // With no activation in progress, the settled result is the last one.
+        #expect(try await driver.settledActivation() == .restored(activation))
         #expect(driver.lastPartialRestoration?.report.entries.contains {
             $0.change == .removed && $0.reason == "retired"
         } == true)

@@ -129,6 +129,8 @@ enum MacrosSmokeConsumer {
             initialRestorePrecedence: .snapshot
         )
         let _: RouterRestorationPrecedence = precedenceDriver.initialRestorePrecedence
+        let _: RouterRestorationDriverActivation<RouterMacroSmokeRoute>? =
+            try await precedenceDriver.settledActivation()
 
         let store = RouterMacroSmokeRoute.makeRouterStore()
         _ = await store.perform(.push(.detail(id: "42")))

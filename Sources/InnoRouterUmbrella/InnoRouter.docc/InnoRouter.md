@@ -56,6 +56,10 @@ runs, and deep-link admission is stricter, as described after the list.
   `.rejectWhileBusy`. Once the snapshot is restored, a waiting request a view
   made is rejected instead of displacing the previous session.
   <doc:Restoring-Tab-Navigation> describes the other outcomes.
+- `RouterRestorationDriver.settledActivation()` waits for the activation in
+  progress, such as one a restoration modifier started, and returns its
+  result. `activate()` still returns `.alreadyActive` at once to a second
+  caller.
 - `RouterTabHost(AppRoute.self)` builds the tab host of an `@Router` enum
   without `try`. `validationFailure` reports a hand-written catalog that is
   invalid.

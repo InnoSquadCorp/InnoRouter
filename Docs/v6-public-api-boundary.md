@@ -35,7 +35,7 @@ growth:
 
 | Product | Maximum symbols |
 | --- | ---: |
-| `InnoRouter` | 1,839 |
+| `InnoRouter` | 1,840 |
 | `InnoRouterInspector` | 236 |
 | `InnoRouterTesting` | 275 |
 
@@ -93,8 +93,8 @@ visionOS consumer matrix validates its emitted public interface separately
 through `check-platform-interface.sh`. The macOS product budgets above remain
 unchanged. Routes require no additional Codable conformance.
 
-After 7.0.1 the umbrella grows by fourteen symbols, raising its ceiling from
-1,825 to 1,839:
+After 7.0.1 the umbrella grows by fifteen symbols, raising its ceiling from
+1,825 to 1,840:
 
 - `RouterDispatchTiming` with its two static members and
   `RouterStoreConfiguration.dispatchTiming`;
@@ -102,6 +102,8 @@ After 7.0.1 the umbrella grows by fourteen symbols, raising its ceiling from
   that generated resolvers call;
 - `RouterRestorationPrecedence` with its two static members and
   `RouterRestorationDriver.initialRestorePrecedence`;
+- `RouterRestorationDriver.settledActivation()`, which waits for the
+  activation in progress without changing what `activate()` returns;
 - `RouterTabHost.init(_:linkHandling:)` and `RouterTabHost.validationFailure`;
 - `DestinationRoute.makeRouterHostStore()`,
   `DestinationRoute.makeRouterHostStore(configuration:)`, and

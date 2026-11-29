@@ -1085,6 +1085,7 @@ relationship | memberOf | RouterRestorationDriver.lastActivation | RouterRestora
 relationship | memberOf | RouterRestorationDriver.lastPartialRestoration | RouterRestorationDriver |  |
 relationship | memberOf | RouterRestorationDriver.removeSnapshot() | RouterRestorationDriver |  |
 relationship | memberOf | RouterRestorationDriver.save() | RouterRestorationDriver |  |
+relationship | memberOf | RouterRestorationDriver.settledActivation() | RouterRestorationDriver |  |
 relationship | memberOf | RouterRestorationDriver.status | RouterRestorationDriver |  |
 relationship | memberOf | RouterRestorationDriver.stop() | RouterRestorationDriver |  |
 relationship | memberOf | RouterRestorationDriverActivation.alreadyActive | RouterRestorationDriverActivation |  |
@@ -2430,6 +2431,7 @@ symbol | swift.method | RouterResourceBudget.validateConfiguration() | validateC
 symbol | swift.method | RouterRestorationDriver.activate() | activate() | @discardableResult @MainActor func activate() async throws -> RouterRestorationDriverActivation<R> | []
 symbol | swift.method | RouterRestorationDriver.removeSnapshot() | removeSnapshot() | @MainActor func removeSnapshot() async throws | []
 symbol | swift.method | RouterRestorationDriver.save() | save() | @MainActor func save() async throws | []
+symbol | swift.method | RouterRestorationDriver.settledActivation() | settledActivation() | @MainActor func settledActivation() async throws -> RouterRestorationDriverActivation<R>? | []
 symbol | swift.method | RouterRestorationDriver.stop() | stop() | @MainActor func stop() | []
 symbol | swift.method | RouterSceneCatalog.descriptor(for:) | descriptor(for:) | func descriptor(for route: R) -> RouterSceneDescriptor<R>? | []
 symbol | swift.method | RouterScope.dismissPresentation(using:context:) | dismissPresentation(using:context:) | @MainActor func dismissPresentation(using handle: RouterPresentationHandle, context: RouterTransitionContext = .init()) async -> RouterOutcome<R> | []

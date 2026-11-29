@@ -201,8 +201,13 @@ Keep the storage's load bounded and give a validator a `validationTimeout`,
 because navigation is closed for the duration.
 
 `activate()` returns `.alreadyActive` while another activation is still in
-progress, so that result does not mean the restore has run. Observe the
-driver's `status`, or read `lastActivation` once it settles.
+progress, so that result does not mean the restore has run. Await
+`settledActivation()` to receive that activation's result or error; with no
+activation in progress it returns `lastActivation` at once. It starts nothing
+and keeps nothing running: when the driver stops or its last host detaches,
+the wait ends with `CancellationError`. Do not await it from a policy, an
+authorization check, or a partial-restoration validator, because the
+activation waits for those.
 
 Stopping a driver invalidates queued workers and caller ownership; a later
 activation cannot be modified by their delayed completion.

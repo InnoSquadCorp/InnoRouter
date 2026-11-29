@@ -35,9 +35,10 @@ public enum RouterRestorationDriverActivation<R: Route>: Sendable, Hashable {
     case restored(RouterRestorationOutcome<R>)
     case observationResumed
     /// Observation was already running, or another activation is still in
-    /// progress. The initial restore may not have run yet: observe
-    /// ``RouterRestorationDriver/status`` or read
-    /// ``RouterRestorationDriver/lastActivation`` once it settles.
+    /// progress. The initial restore may not have run yet: await
+    /// ``RouterRestorationDriver/settledActivation()`` for the result of the
+    /// activation in progress, or observe ``RouterRestorationDriver/status``
+    /// and read ``RouterRestorationDriver/lastActivation`` once it settles.
     case alreadyActive
 }
 

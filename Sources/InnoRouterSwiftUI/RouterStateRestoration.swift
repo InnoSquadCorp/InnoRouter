@@ -161,6 +161,53 @@ extension RouterRestorationDriver {
         }
     }
 
+    /// The result of the activation in progress once it ends, or
+    /// ``lastActivation`` when no activation is in progress.
+    ///
+    /// While one activation is loading its snapshot, ``activate()`` returns
+    /// ``RouterRestorationDriverActivation/alreadyActive`` at once to every
+    /// other caller, and the `routerStateRestoration(_:)` modifier discards
+    /// the result of the activation it starts. Await this method to receive
+    /// that activation's result:
+    ///
+    /// ```swift
+    /// var result = try await driver.activate()
+    /// if result == .alreadyActive, let settled = try await driver.settledActivation() {
+    ///     result = settled
+    /// }
+    /// ```
+    ///
+    /// The call never starts an activation and holds no claim on the driver.
+    /// When the activation it waits for fails, the call throws the same
+    /// error. When the driver stops or its last attachment detaches first,
+    /// the call throws `CancellationError`, as the activation's own caller
+    /// does. Cancelling the calling task ends only this wait. With no
+    /// activation in progress, the call returns ``lastActivation`` without
+    /// waiting, which is `nil` before any activation has completed.
+    ///
+    /// Do not await it from work the activation itself waits for, such as a
+    /// navigation policy, an authorization check, or a partial-restoration
+    /// validator: the call would wait for itself.
+    public func settledActivation() async throws -> RouterRestorationDriverActivation<R>? {
+        guard activationTask != nil else { return lastActivation }
+        let waiterID = UUID()
+        let lease: RouterRestorationActivationLease<R> = try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                guard !Task.isCancelled else {
+                    continuation.resume(throwing: CancellationError())
+                    return
+                }
+                activationWaiters[waiterID] = continuation
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                self?.cancelActivationWaiter(waiterID)
+            }
+        }
+        try Task.checkCancellation()
+        return lease.result
+    }
+
     private func activateIfNeeded() async throws -> RouterRestorationActivationLease<R> {
         guard observationID == nil, activationTask == nil else {
             return .init(result: .alreadyActive, generation: activationGeneration)
