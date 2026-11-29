@@ -477,33 +477,30 @@ extension RouterStore {
     /// before this call returns.
     ///
     /// The caller establishes that precondition through
-    /// ``canCommitImmediately``. Admission, reduction, events, and commit are
-    /// the same code the asynchronous pipeline runs; only the two awaits are
-    /// absent, and with nothing to await they could not have changed the
-    /// outcome.
+    /// ``canCommitImmediately`` and admits `request` as a plain action, with no
+    /// authorization, ownership replacement, or host replacement. Admission,
+    /// reduction, events, and commit are the same code the asynchronous
+    /// pipeline runs; only the two awaits are absent, and with nothing to
+    /// await they could not have changed the outcome.
     func executeImmediately(
-        _ action: RouterAction<R>,
-        context: RouterTransitionContext,
-        expectedRevision: UInt64?,
-        transitionID: RouterTransitionID,
-        executionPrecondition: RouterRequestPrecondition<R>?,
-        executionPreparation: RouterRequestPreparationBuilder<R>? = nil
+        _ request: RouterAdmittedRequest<R>,
+        executionPreparation: RouterRequestPreparationBuilder<R>?
     ) -> RouterOutcome<R> {
+        let transitionID = request.transitionID
         defer { finishExecution(transitionID) }
 
-        let owner = RouterPresentationCompletionOwner.transition(transitionID)
         let started: RouterStartedExecution<R>
         switch startExecution(
-            action,
-            context: context,
-            expectedRevision: expectedRevision,
+            request.action,
+            context: request.context,
+            expectedRevision: request.expectedRevision,
             transitionID: transitionID,
-            requestRootID: transitionID,
+            requestRootID: request.rootID,
             authorization: nil,
             lifetimeMutation: .reconcile,
             hostReplacement: nil,
-            presentationCompletionOwner: owner,
-            executionPrecondition: executionPrecondition,
+            presentationCompletionOwner: request.presentationCompletionOwner,
+            executionPrecondition: request.executionPrecondition,
             executionPreparation: executionPreparation
         ) {
         case .terminal(let outcome): return outcome
@@ -513,13 +510,15 @@ extension RouterStore {
 
         // Mirrors the cancellation check that opens policy preparation.
         guard !requestCancellationIsPending(transitionID) else {
-            return reject(transitionID, reason: .cancelled, context: context, action: started.transition.action)
+            return reject(
+                transitionID, reason: .cancelled, context: request.context, action: started.transition.action
+            )
         }
         return resolvePreparedTransition(
             .allowed,
             transition: started.transition,
-            requestRootID: transitionID,
-            presentationCompletionOwner: owner,
+            requestRootID: request.rootID,
+            presentationCompletionOwner: request.presentationCompletionOwner,
             lifetimeMutation: .reconcile,
             hostReplacement: nil,
             executionPrecondition: started.executionPrecondition
