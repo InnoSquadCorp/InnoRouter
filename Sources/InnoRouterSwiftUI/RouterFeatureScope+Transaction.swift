@@ -10,9 +10,12 @@ extension RouterFeatureScope {
     ///
     /// A plan built when the call was made would replace the subtree with a
     /// value that predates the fire-and-forget requests made before it, and so
-    /// silently revert them.
+    /// silently revert them. `validated` is a plan of this feature's own
+    /// state, not of the Store's, so the request derives its plan from the
+    /// Store's state instead; submission and execution share that derivation.
     func dispatchTransaction(
-        _ steps: [RouterPlanStep<Child>]
+        _ steps: [RouterPlanStep<Child>],
+        validated _: RouterValidatedTransaction<Child>?
     ) -> Task<RouterOutcome<Child>, Never> {
         let namespace = mapping.namespace
         let transform: RouterFeatureNodeTransform<Child> = { node, resourceBudget in

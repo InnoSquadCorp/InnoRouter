@@ -219,7 +219,9 @@ public final class RouterScope<R: Route> {
         if let rejection = resourceAdmissionRejection {
             return store.rejectRequest(reason: rejection, context: context)
         }
-        // Only describes the request to observers; execution re-derives it.
+        // Only describes the request to observers; execution derives it from
+        // the state it runs on. A memoized preparation answers both from one
+        // derivation while that state is unchanged.
         let submittedAction: RouterAction<R> = switch preparation(store.state) {
         case .action(let action): action
         case .rejected: .apply(RouterPlan(state: store.state))
@@ -281,7 +283,8 @@ public final class RouterScope<R: Route> {
         }
         let path = path
         let resourceBudget = store.resourceBudget
-        let preparation: RouterRequestPreparationBuilder<R> = { state in
+        // Execution reuses the submitted plan while the state is unchanged.
+        let preparation = memoizedRouterPreparation(RouterPreparationMemo<R>()) { state in
             prepareRouterFeaturePlan(node: node, at: path, in: state, resourceBudget: resourceBudget)
         }
         let submittedAction: RouterAction<R> = switch preparation(store.state) {

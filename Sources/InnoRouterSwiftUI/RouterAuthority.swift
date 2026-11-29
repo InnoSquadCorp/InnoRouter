@@ -27,6 +27,56 @@ typealias RouterFeatureNodeTransform<R: Route> = @MainActor @Sendable (
     RouterResourceBudget
 ) throws -> RouterNode<R>
 
+/// Remembers the last value a request derived and the input it derived it
+/// from.
+///
+/// A link or a transaction derives its action from the Store's state when it
+/// arrives or is called, again when it is submitted, and again when it
+/// executes. Each derivation is a pure function of that state, so when the
+/// input is equal to the last one the earlier value is returned instead of
+/// being derived again. After any commit the state differs and the value is
+/// derived anew, so the request still applies to the state it executes on.
+/// A memo belongs to one request and lives as long as that request.
+@MainActor
+final class RouterDerivationMemo<Input: Equatable, Output> {
+    private var last: (input: Input, output: Output)?
+
+    /// Records a value derived elsewhere from `input`, such as a
+    /// transaction's validation when it is called.
+    func record(_ output: Output, for input: Input) {
+        last = (input, output)
+    }
+
+    func value(for input: Input, deriving derive: (Input) -> Output) -> Output {
+        if let last, last.input == input { return last.output }
+        let output = derive(input)
+        last = (input, output)
+        return output
+    }
+}
+
+/// The memo of a request's action, keyed by the state it was derived from.
+typealias RouterPreparationMemo<R: Route> = RouterDerivationMemo<
+    RouterState<R>, RouterDeferredResumePreparation<R>
+>
+
+/// `derive`, answered from `memo` while the state is unchanged.
+@MainActor
+func memoizedRouterPreparation<R: Route>(
+    _ memo: RouterPreparationMemo<R>,
+    _ derive: @escaping RouterRequestPreparationBuilder<R>
+) -> RouterRequestPreparationBuilder<R> {
+    { state in memo.value(for: state, deriving: derive) }
+}
+
+/// A transaction's plan as validated when it was called, with the state it
+/// was built from. Its request reuses the plan while the Store holds an equal
+/// state.
+struct RouterValidatedTransaction<R: Route>: Sendable {
+    let state: RouterState<R>
+    let plan: RouterPlan<R>
+}
+
 /// Internal behavior shared by a direct store scope and a typed feature
 /// projection. Both paths ultimately execute on one canonical `RouterStore`.
 @MainActor
@@ -105,9 +155,12 @@ protocol RouterAuthorityProtocol<R>: AnyObject, Sendable {
     /// Applies `steps` to ``state`` as the Store holds it when the request
     /// executes, so a transaction builds on the requests made before it.
     /// An authority that cannot apply them then rejects the request through
-    /// the Store, which reports it like any other rejection.
+    /// the Store, which reports it like any other rejection. `validated` is
+    /// the plan built from ``state`` when the call was made; an authority may
+    /// reuse it while the Store still holds that state.
     func dispatchTransaction(
-        _ steps: [RouterPlanStep<R>]
+        _ steps: [RouterPlanStep<R>],
+        validated: RouterValidatedTransaction<R>?
     ) -> Task<RouterOutcome<R>, Never>
     func present<Value: Sendable>(
         _ route: R,

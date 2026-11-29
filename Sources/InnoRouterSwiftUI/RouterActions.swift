@@ -234,12 +234,15 @@ public struct RouterActions<R: Route>: Sendable {
         let state = authority.state
         let resourceBudget = authority.resourceBudget
         let steps = build()
+        var validated: RouterValidatedTransaction<R>?
         if let state, let resourceBudget {
             let builder: () -> [RouterPlanStep<R>] = { steps }
             // Building once now keeps an invalid transaction a thrown error.
-            _ = try RouterPlan(from: state, resourceBudget: resourceBudget, builder)
+            // The request reuses this plan while the Store holds `state`.
+            let plan = try RouterPlan(from: state, resourceBudget: resourceBudget, builder)
+            validated = .init(state: state, plan: plan)
         }
-        return authority.dispatchTransaction(steps)
+        return authority.dispatchTransaction(steps, validated: validated)
     }
 
     /// Updates native split-column visibility at the owning store root.
