@@ -170,7 +170,10 @@ store를 만들 수 있습니다. `RouterHost(store:)`에는 `AppRoute.makeRoute
 `try AppRoute.makeRouterHostStore(configuration:)`), `RouterTabHost(store:)`에는
 `try AppRoute.makeRouterTabHostStore()`를 사용합니다. 복원된 snapshot에 catalog가 더 이상
 선언하지 않는 tab이 남아 있을 수 있다면 tab factory에 `orphanPolicy: .preserveDormant`를,
-host에도 같은 policy를 주세요.
+host에도 같은 policy를 주세요. split host에는
+`try AppRoute.makeRouterSplitHostStore(sidebarDeclarationID:detailDeclarationID:)` 또는
+`try AppRoute.makeRouterThreeColumnSplitHostStore(...)`에 host가 받는 layout과
+declaration ID를 그대로 전달합니다.
 
 위 바이트 한도는 앱이 선택한 예시입니다. 파일 저장소는 읽는 동안 크기를 제한하고,
 codec은 encoded envelope·decoded payload·각 migration 결과를 별도로 제한합니다.
@@ -273,8 +276,12 @@ content까지 포함한 세 개의 독립 history를 유지합니다. visibility
 topology는 host를 만들기 전에 거절됩니다. 임의의 column closure에는 안정적인
 `sidebarDeclarationID`, `detailDeclarationID`를 지정하고, 3열이면
 `contentDeclarationID`도 지정합니다. 외부 Store의 descriptor는
-`layout.hostRootDeclarations(for:...)`에 같은 ID를 전달합니다. 라벨·번역·스타일
-변경만으로 의미 ID를 바꾸지 않습니다.
+`layout.hostRootDeclarations(for:...)`에 같은 ID를 전달하거나, 같은 layout과 ID로
+선언까지 마친 Store를 `makeRouterSplitHostStore(...)` 또는
+`makeRouterThreeColumnSplitHostStore(...)`로 만듭니다. 라벨·번역·스타일
+변경만으로 의미 ID를 바꾸지 않습니다. split host의 생성자는 모두 렌더링할 수 없는
+Store에 대해 throw합니다. 마운트된 뒤 Store 소유자가 선언을 교체하면 host는 복구 UI를
+그리고 그 원인을 `validationFailure`로 알립니다.
 
 외부 tab Store는 `catalog.hostDescriptor()`로 구성합니다. 이 선언은 shape와
 각 scope의 root Route 값을 함께 고정합니다. 같은 tab ID에 다른 root Route를

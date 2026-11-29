@@ -218,7 +218,10 @@ created already declared for the default hosts:
 for `RouterHost(store:)`, and `try AppRoute.makeRouterTabHostStore()` for
 `RouterTabHost(store:)`. Pass `orphanPolicy: .preserveDormant` to the tab
 factory, and the same policy to the host, when a restored snapshot may still
-hold a tab the catalog no longer declares.
+hold a tab the catalog no longer declares. For a split host, use
+`try AppRoute.makeRouterSplitHostStore(sidebarDeclarationID:detailDeclarationID:)`
+or `try AppRoute.makeRouterThreeColumnSplitHostStore(...)` with the layout and
+declaration IDs the host receives.
 
 The byte limits above are application-selected examples. File storage rejects
 oversized input while reading, and the codec independently bounds the encoded
@@ -339,8 +342,13 @@ so duplicate, empty, or unavailable column topology is rejected before a host
 is constructed. Opaque column closures declare stable `sidebarDeclarationID`,
 `detailDeclarationID`, and (for three columns) `contentDeclarationID` values.
 Supply those same IDs through `layout.hostRootDeclarations(for:...)` in an
-application-owned Store descriptor. Labels, localization, and styling do not
-change these semantic IDs.
+application-owned Store descriptor, or create the Store with
+`makeRouterSplitHostStore(...)` or `makeRouterThreeColumnSplitHostStore(...)`,
+which declare it from the same layout and IDs. Labels, localization, and
+styling do not change these semantic IDs. Every split host initializer throws
+for a Store it cannot render; once mounted, a host whose Store's owner replaced
+the declaration renders recovery UI and reports the cause through
+`validationFailure`.
 
 Macro-generated tab metadata is the default. Advanced integrations that must
 conform `RouterTabRoute` manually can first build a throwing `RouterTabCatalog`

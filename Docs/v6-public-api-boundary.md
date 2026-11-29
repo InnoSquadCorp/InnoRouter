@@ -35,7 +35,7 @@ growth:
 
 | Product | Maximum symbols |
 | --- | ---: |
-| `InnoRouter` | 1,840 |
+| `InnoRouter` | 1,844 |
 | `InnoRouterInspector` | 236 |
 | `InnoRouterTesting` | 275 |
 
@@ -93,8 +93,8 @@ visionOS consumer matrix validates its emitted public interface separately
 through `check-platform-interface.sh`. The macOS product budgets above remain
 unchanged. Routes require no additional Codable conformance.
 
-After 7.0.1 the umbrella grows by fifteen symbols, raising its ceiling from
-1,825 to 1,840:
+After 7.0.1 the umbrella grows by nineteen symbols, raising its ceiling from
+1,825 to 1,844:
 
 - `RouterDispatchTiming` with its two static members and
   `RouterStoreConfiguration.dispatchTiming`;
@@ -107,7 +107,13 @@ After 7.0.1 the umbrella grows by fifteen symbols, raising its ceiling from
 - `RouterTabHost.init(_:linkHandling:)` and `RouterTabHost.validationFailure`;
 - `DestinationRoute.makeRouterHostStore()`,
   `DestinationRoute.makeRouterHostStore(configuration:)`, and
-  `DestinationRoute.makeRouterTabHostStore(initial:badges:orphanPolicy:configuration:)`.
+  `DestinationRoute.makeRouterTabHostStore(initial:badges:orphanPolicy:configuration:)`;
+- `RouterSplitHost.validationFailure` and
+  `RouterThreeColumnSplitHost.validationFailure`;
+- `DestinationRoute.makeRouterSplitHostStore(initialSidebarPath:initialPath:layout:sidebarDeclarationID:detailDeclarationID:configuration:)`
+  and
+  `DestinationRoute.makeRouterThreeColumnSplitHostStore(initialSidebarPath:initialContentPath:initialDetailPath:layout:sidebarDeclarationID:contentDeclarationID:detailDeclarationID:configuration:)`,
+  which are not available on watchOS, like the split hosts.
 
 Both new value sets are structs with static members, not enums, so a later
 minor release can add a member without breaking an exhaustive client `switch`.

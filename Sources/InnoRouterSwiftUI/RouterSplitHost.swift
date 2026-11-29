@@ -149,19 +149,13 @@ public struct RouterSplitHost<R: DestinationRoute, SidebarRoot: View, DetailRoot
     ) throws {
         _ = routeType
         let rootDeclarations = layout.hostRootDeclarations(for: R.self, sidebarDeclarationID: sidebarDeclarationID, detailDeclarationID: detailDeclarationID)
-        var configuration = configuration
-        if configuration.hostDescriptor == nil {
-            configuration.hostDescriptor = RouterHostDescriptor(root: layout.hostShape, rootDeclarations: rootDeclarations)
-        }
-        let splitState = layout.splitState
-        let initialState = try Self.makeInitialState(
-            split: splitState,
-            resourceBudget: configuration.resourceBudget,
-            branches: [
-                RouterBranch(id: layout.sidebarScopeID, node: .stack(path: initialSidebarPath)),
-                RouterBranch(id: layout.detailScopeID, node: .stack(path: initialPath)),
-            ]
+        let store = try layout.makeHostedStore(
+            initialSidebarPath: initialSidebarPath, initialPath: initialPath,
+            sidebarDeclarationID: sidebarDeclarationID, detailDeclarationID: detailDeclarationID,
+            configuration: configuration
         )
+        try store.validateHostRenderer(shape: layout.hostShape, at: .root, rootDeclarations: rootDeclarations)
+        try presentations.validate(for: store)
         self.rootDeclarations = rootDeclarations
         self.presentations = presentations
         self.layout = layout
@@ -169,9 +163,6 @@ public struct RouterSplitHost<R: DestinationRoute, SidebarRoot: View, DetailRoot
         self.sidebarRoot = sidebar
         self.detailRoot = root
         self.suppliedStore = nil
-        let store = try R.makeRouterStore(initialState: initialState, configuration: configuration)
-        try store.validateHostRenderer(shape: layout.hostShape, at: .root, rootDeclarations: rootDeclarations)
-        try presentations.validate(for: store)
         self._ownedStore = State(initialValue: store)
     }
 
@@ -196,6 +187,20 @@ public struct RouterSplitHost<R: DestinationRoute, SidebarRoot: View, DetailRoot
         self.detailRoot = root
         self.suppliedStore = store
         self._ownedStore = State(initialValue: store)
+    }
+
+    /// A typed, payload-redacted failure for the Store's current contract,
+    /// or `nil` when this host can render it. Reading this value never
+    /// installs a contract or changes navigation state.
+    ///
+    /// Every initializer throws for a Store this host cannot render, so the
+    /// value starts as `nil`. It reports the failure behind the recovery UI
+    /// this host renders after the Store's owner replaces its host
+    /// declaration, for example with `replaceHost(with:descriptor:context:)`.
+    public var validationFailure: RouterHostValidationFailure? {
+        splitHostValidationFailure(
+            store: store, shape: layout.hostShape, rootDeclarations: rootDeclarations, presentations: presentations
+        )
     }
 
     public var body: some View {
@@ -241,14 +246,6 @@ public struct RouterSplitHost<R: DestinationRoute, SidebarRoot: View, DetailRoot
     }
 
     private var store: RouterStore<R> { suppliedStore ?? ownedStore }
-
-    private static func makeInitialState(
-        split: RouterSplitState,
-        resourceBudget: RouterResourceBudget,
-        branches: [RouterBranch<R>]
-    ) throws -> RouterState<R> {
-        try makeSplitHostInitialState(split: split, branches: branches, resourceBudget: resourceBudget)
-    }
 }
 
 /// A three-column native split host with independent sidebar, content, and
@@ -288,20 +285,14 @@ public struct RouterThreeColumnSplitHost<
     ) throws {
         _ = routeType
         let rootDeclarations = layout.hostRootDeclarations(for: R.self, sidebarDeclarationID: sidebarDeclarationID, contentDeclarationID: contentDeclarationID, detailDeclarationID: detailDeclarationID)
-        var configuration = configuration
-        if configuration.hostDescriptor == nil {
-            configuration.hostDescriptor = RouterHostDescriptor(root: layout.hostShape, rootDeclarations: rootDeclarations)
-        }
-        let split = layout.splitState
-        let initialState = try Self.makeInitialState(
-            split: split,
-            resourceBudget: configuration.resourceBudget,
-            branches: [
-                RouterBranch(id: layout.sidebarScopeID, node: .stack(path: initialSidebarPath)),
-                RouterBranch(id: layout.contentScopeID, node: .stack(path: initialContentPath)),
-                RouterBranch(id: layout.detailScopeID, node: .stack(path: initialDetailPath)),
-            ]
+        let store = try layout.makeHostedStore(
+            initialSidebarPath: initialSidebarPath, initialContentPath: initialContentPath,
+            initialDetailPath: initialDetailPath, sidebarDeclarationID: sidebarDeclarationID,
+            contentDeclarationID: contentDeclarationID, detailDeclarationID: detailDeclarationID,
+            configuration: configuration
         )
+        try store.validateHostRenderer(shape: layout.hostShape, at: .root, rootDeclarations: rootDeclarations)
+        try presentations.validate(for: store)
         self.rootDeclarations = rootDeclarations
         self.presentations = presentations
         self.layout = layout
@@ -310,9 +301,6 @@ public struct RouterThreeColumnSplitHost<
         self.contentRoot = content
         self.detailRoot = detail
         self.suppliedStore = nil
-        let store = try R.makeRouterStore(initialState: initialState, configuration: configuration)
-        try store.validateHostRenderer(shape: layout.hostShape, at: .root, rootDeclarations: rootDeclarations)
-        try presentations.validate(for: store)
         self._ownedStore = State(initialValue: store)
     }
 
@@ -340,6 +328,20 @@ public struct RouterThreeColumnSplitHost<
         self.detailRoot = detail
         self.suppliedStore = store
         self._ownedStore = State(initialValue: store)
+    }
+
+    /// A typed, payload-redacted failure for the Store's current contract,
+    /// or `nil` when this host can render it. Reading this value never
+    /// installs a contract or changes navigation state.
+    ///
+    /// Every initializer throws for a Store this host cannot render, so the
+    /// value starts as `nil`. It reports the failure behind the recovery UI
+    /// this host renders after the Store's owner replaces its host
+    /// declaration, for example with `replaceHost(with:descriptor:context:)`.
+    public var validationFailure: RouterHostValidationFailure? {
+        splitHostValidationFailure(
+            store: store, shape: layout.hostShape, rootDeclarations: rootDeclarations, presentations: presentations
+        )
     }
 
     public var body: some View {
@@ -392,24 +394,32 @@ public struct RouterThreeColumnSplitHost<
         }
     }
 
-    private static func makeInitialState(
-        split: RouterSplitState,
-        resourceBudget: RouterResourceBudget,
-        branches: [RouterBranch<R>]
-    ) throws -> RouterState<R> {
-        try makeSplitHostInitialState(split: split, branches: branches, resourceBudget: resourceBudget)
-    }
-
     private var store: RouterStore<R> { suppliedStore ?? ownedStore }
 }
 
 // MARK: - Shared split-host plumbing
 
-/// Builds the root split container both split hosts start from.
-///
-/// The hosts stay separate types — their bodies render different containers —
-/// but this step was written twice, identical apart from the wording that
-/// `hostName` now carries.
+/// The failure either split host reports, or `nil` when it can render the
+/// Store's current contract. It runs the checks of the host's construction
+/// and of its validated surface, without changing the Store.
+@MainActor
+func splitHostValidationFailure<R: Route>(
+    store: RouterStore<R>,
+    shape: RouterHostShape,
+    rootDeclarations: [RouterHostRootDeclaration<R>],
+    presentations: RouterPresentationViewCatalog<R>
+) -> RouterHostValidationFailure? {
+    do {
+        try store.validateHostRenderer(shape: shape, at: .root, rootDeclarations: rootDeclarations)
+        try presentations.validate(for: store)
+        return nil
+    } catch {
+        return error
+    }
+}
+
+/// Builds the root split container both split hosts start from, through
+/// each layout's `makeHostedStore`.
 @MainActor
 func makeSplitHostInitialState<R: Route>(
     split: RouterSplitState,

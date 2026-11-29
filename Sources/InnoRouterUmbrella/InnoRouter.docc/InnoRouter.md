@@ -66,6 +66,11 @@ runs, and deep-link admission is stricter, as described after the list.
 - `makeRouterHostStore()`, `makeRouterHostStore(configuration:)`, and
   `makeRouterTabHostStore(initial:badges:orphanPolicy:configuration:)` create
   Stores already declared for `RouterHost(store:)` and `RouterTabHost(store:)`.
+- `makeRouterSplitHostStore(initialSidebarPath:initialPath:layout:sidebarDeclarationID:detailDeclarationID:configuration:)`
+  and `makeRouterThreeColumnSplitHostStore(...)` do the same for
+  `RouterSplitHost(store:)` and `RouterThreeColumnSplitHost(store:)`. Both
+  split hosts also expose `validationFailure`, which reports a declaration the
+  Store's owner replaced after the host was built.
 
 Deep-link admission is stricter: origins match byte for byte after folding
 ASCII case only, user information is rejected in any form, path literals and

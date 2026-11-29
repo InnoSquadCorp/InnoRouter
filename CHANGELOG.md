@@ -130,6 +130,17 @@ Security). Behavior changes are marked in bold.
   route types. They create Stores already declared for `RouterHost(store:)` and
   `RouterTabHost(store:)`, for when something besides the host needs the
   Store, such as a restoration driver.
+- `makeRouterSplitHostStore(initialSidebarPath:initialPath:layout:sidebarDeclarationID:detailDeclarationID:configuration:)`
+  and
+  `makeRouterThreeColumnSplitHostStore(initialSidebarPath:initialContentPath:initialDetailPath:layout:sidebarDeclarationID:contentDeclarationID:detailDeclarationID:configuration:)`
+  on route types, and `validationFailure` on `RouterSplitHost` and
+  `RouterThreeColumnSplitHost`. Each factory creates the Store that the split
+  host's own initializer creates from the same arguments, already declared
+  for the host's `init(store:...)`; like the tab factory, it throws. Every
+  split host initializer still throws for a Store it cannot render, so
+  `validationFailure` reports a declaration the Store's owner replaced after
+  construction, which the host renders as recovery UI. Like the split hosts,
+  the factories are unavailable on watchOS.
 - `DeepLinkFeatureRuntime.admitsOrigin(of:schemes:hosts:)`, the origin check
   that generated resolvers call.
 - Macro warning `InnoRouterMacro.W013` with a fix-it flags an unqualified

@@ -71,7 +71,7 @@ struct AppRoot: View {
 
 `RouterState`는 외부에서 읽기 전용입니다. `RouterStateDraft`를 편집하고 `try build(resourceBudget:)`로 검증한 뒤 `RouterPlan(state:)`를 만드세요. plan은 정확한 목표 상태, `RouterAction`은 점진적 변경입니다. 오직 `RouterStore`가 이동을 commit합니다. `RouterScope`는 하위 트리의 읽기 전용 투영과 액션 전달자입니다.
 
-`RouterStore<AppRoute>()`와 `AppRoute.makeRouterStore()`는 nonthrowing입니다. 초기 상태·경로·설정이 있으면 `try`가 필요합니다. 외부 store의 renderer는 명시적인 `hostDescriptor`가 필요하며 아래 코드는 기본 stack root를 선언합니다. 앱 초기 설정에서 오류를 처리하고 복구 UI를 표시하세요. `try!`나 무관한 빈 상태로 오류를 숨기지 마세요. `AppRoute.makeRouterHostStore()`와 `try AppRoute.makeRouterTabHostStore()`는 `RouterHost(store:)`와 `RouterTabHost(store:)`용으로 미리 선언된 store를 만듭니다.
+`RouterStore<AppRoute>()`와 `AppRoute.makeRouterStore()`는 nonthrowing입니다. 초기 상태·경로·설정이 있으면 `try`가 필요합니다. 외부 store의 renderer는 명시적인 `hostDescriptor`가 필요하며 아래 코드는 기본 stack root를 선언합니다. 앱 초기 설정에서 오류를 처리하고 복구 UI를 표시하세요. `try!`나 무관한 빈 상태로 오류를 숨기지 마세요. `AppRoute.makeRouterHostStore()`, `try AppRoute.makeRouterTabHostStore()`, `try AppRoute.makeRouterSplitHostStore(sidebarDeclarationID:detailDeclarationID:)`는 각각 `RouterHost(store:)`, `RouterTabHost(store:)`, `RouterSplitHost(store:)`용으로 미리 선언된 store를 만듭니다. `RouterThreeColumnSplitHost`에는 `makeRouterThreeColumnSplitHostStore`를 사용합니다.
 
 ```swift skip contextual-fragment
 @MainActor
@@ -101,7 +101,7 @@ case .rejected(_, _, _, let reason): print("Rejected", reason)
 
 ## 탭, 분할 화면, scope 수명
 
-매개변수 없는 root에 `@TabItem`을 붙이고 일반 destination은 같은 enum에 둡니다. `RouterTabHost`는 탭별 독립 이력을 보존합니다. case 이름을 바꾸기 전에 안정적인 명시 ID를 지정하세요. Codable route 변경에는 별도 migration이 필요합니다. 입력이 있는 tab/split host는 nonthrowing `body` 밖에서 `try`로 만듭니다. `RouterSplitHost`, `RouterThreeColumnSplitHost`는 안정적인 column declaration ID가 필요합니다. `RouterTabCatalog.hostDescriptor()`로 의미를 고정하고 `replaceHost(with:descriptor:context:)`로 topology와 의미를 원자적으로 교체하세요. 소유 하위 트리를 복원·교체하면 이전 scope 권한은 만료되므로 다시 얻어야 합니다. `RouterHost(store:)`는 nonthrowing이며 `validationFailure`와 복구 UI를 제공합니다. `RouterTabHost(AppRoute.self)`는 throw하지 않으며 처음 선언된 tab에서 시작합니다.
+매개변수 없는 root에 `@TabItem`을 붙이고 일반 destination은 같은 enum에 둡니다. `RouterTabHost`는 탭별 독립 이력을 보존합니다. case 이름을 바꾸기 전에 안정적인 명시 ID를 지정하세요. Codable route 변경에는 별도 migration이 필요합니다. 입력이 있는 tab/split host는 nonthrowing `body` 밖에서 `try`로 만듭니다. `RouterSplitHost`, `RouterThreeColumnSplitHost`는 안정적인 column declaration ID가 필요합니다. `RouterTabCatalog.hostDescriptor()`로 의미를 고정하고 `replaceHost(with:descriptor:context:)`로 topology와 의미를 원자적으로 교체하세요. 소유 하위 트리를 복원·교체하면 이전 scope 권한은 만료되므로 다시 얻어야 합니다. `RouterHost(store:)`는 nonthrowing이며 `validationFailure`와 복구 UI를 제공합니다. `RouterTabHost(AppRoute.self)`는 throw하지 않으며 처음 선언된 tab에서 시작합니다. split host는 렌더링할 수 없는 store에 대해 throw하고, 나중에 교체된 계약은 `validationFailure`로 알립니다.
 
 독립 기능 enum은 `@FeatureRoute`와 `RouterFeatureHost`로 합성합니다. 자식의 `@EnvironmentRouter`, `@EnvironmentRouterState`도 부모 store의 정책·큐·revision·commit을 공유합니다. 기능은 전체 하위 트리를 소유해야 하며 부모/자식 route가 섞이면 명시적으로 실패합니다. window와 immersive scene의 소유권은 앱의 합성 root에 둡니다.
 
