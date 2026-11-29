@@ -1,8 +1,16 @@
 # InnoRouter
 
+[![Release](https://img.shields.io/github/v/release/InnoSquadCorp/InnoRouter)](https://github.com/InnoSquadCorp/InnoRouter/releases) [![Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FInnoSquadCorp%2FInnoRouter%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter) [![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FInnoSquadCorp%2FInnoRouter%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter) [![License](https://img.shields.io/github/license/InnoSquadCorp/InnoRouter)](LICENSE)
+
 [English](README.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [简体中文](README.zh-Hans.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
 
 SwiftUI를 위한 매크로 중심의 타입 안전 내비게이션입니다. 하나의 라우트 enum, 재귀 상태 트리, 변경 권한으로 구성됩니다.
+
+- **모든 목적지를 enum 하나로.** `@Router`가 라우트 enum을 타입 안전한 내비게이션으로 바꾸고, `@TabItem`, `@Scene`, `@FeatureRoute`로 탭·윈도우·기능 모듈을 같은 라우터에 붙입니다.
+- **실패하면 닫히는 딥링크.** scheme·host 허용 목록이 잘못되었거나 승인되지 않은 URL을 거부하고, 대기 중인 링크는 인증이 끝날 때까지 기다릴 수 있습니다.
+- **타입 있는 화면 결과.** `@PresentationResult`가 띄운 화면에서 타입 있는 값을 돌려받습니다.
+- **복원·테스트·관찰 가능.** 상태 복원과 히스토리, 호스트 없이 도는 `RouterTestStore`, payload를 가리는 Inspector를 제공합니다.
+- **코딩 에이전트 지원.** 함께 제공하는 [Claude Code·Codex 스킬](skills/README.md)이 에이전트에게 현재 API를 알려 줍니다.
 
 이 가이드는 2026년 10월 16일(UTC) [정식 공개된 **7.0.1**](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.0.1)을 대상으로 합니다. 과거 검증 기록은 원래 버전과 커밋 범위를 유지합니다.
 

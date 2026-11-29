@@ -1,8 +1,16 @@
 # InnoRouter
 
+[![Release](https://img.shields.io/github/v/release/InnoSquadCorp/InnoRouter)](https://github.com/InnoSquadCorp/InnoRouter/releases) [![Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FInnoSquadCorp%2FInnoRouter%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter) [![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FInnoSquadCorp%2FInnoRouter%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter) [![License](https://img.shields.io/github/license/InnoSquadCorp/InnoRouter)](LICENSE)
+
 [English](README.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [简体中文](README.zh-Hans.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
 
 Typsichere, makrobasierte Navigation für SwiftUI: ein Routen-Enum, ein rekursiver Zustandsbaum und eine einzige veränderbare Zustandsinstanz.
+
+- **Ein Enum für jedes Ziel.** `@Router` macht aus einem Routen-Enum typisierte Navigation; `@TabItem`, `@Scene` und `@FeatureRoute` fügen Tabs, Fenster und Feature-Module demselben Router hinzu.
+- **Deep Links, die sicher scheitern.** Allowlists für Schemes und Hosts lehnen fehlerhafte oder nicht freigegebene URLs ab, und ausstehende Links können auf die Authentifizierung warten.
+- **Typisierte Präsentationsergebnisse.** `@PresentationResult` liefert einen typisierten Wert aus einem präsentierten Screen zurück.
+- **Wiederherstellbar, testbar, inspizierbar.** Zustandswiederherstellung und Verlauf, `RouterTestStore` ohne Host und ein Inspector mit geschwärzten Payloads.
+- **Bereit für Coding-Agents.** Ein mitgelieferter [Skill für Claude Code und Codex](skills/README.md) vermittelt Agents die aktuelle API.
 
 Dieser Leitfaden beschreibt **7.0.1**, [veröffentlicht am 16. Oktober 2026 (UTC)](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.0.1). Historische Prüfberichte behalten ihre ursprüngliche Version und ihren Commit-Bezug.
 
