@@ -114,6 +114,9 @@ extension RouterStore {
         including previousScopes: [WeakRouterScope<R>] = []
     ) -> RouterOutcome<R> {
         reconcileImmersiveActivationUnchanged(action)
+        // Outside the request's animation, like a rejection or a deferral: no
+        // new state was committed, so a native binding re-read here returns
+        // to the value it already showed instead of starting a transition.
         refreshScopes(after: action, context: context, including: previousScopes)
         emit(.unchanged(
             transitionID: id,
@@ -140,26 +143,33 @@ extension RouterStore {
         // value is the same, so it always takes the general path.
         let changedPaths = hostReplacement == nil && !lifetimeMutation.replacesOwnership
             ? Self.subtreesChanged(from: before, to: after) : nil
-        let retired = updateScopeLifetimes(
-            after: after, mutation: lifetimeMutation, requestRootID: requestRootID,
-            keepsStructure: changedPaths != nil
-        )
 #if DEBUG
         let previousSceneLifetime = immersiveSpaceLifecycleToken
 #endif
         let oldRevision = revision
-        updateSceneLifecycleTokens(before: before, after: after)
-        commit(after, hostReplacement: hostReplacement, animation: context.animation)
-        reconcileImmersiveActivationCommit(
-            before: before, after: after, action: action,
-            hostReplacement: hostReplacement != nil, oldRevision: oldRevision
-        )
+        var retired: Set<UUID> = []
+        // Hosts render the scope projections and the lifetime slots behind
+        // presentation handles, not only `state`. Publishing all of them, in
+        // their usual order, inside one transaction gives every view that
+        // reads any of them the request's animation.
+        RouterNativeTransaction.commit(animation: context.animation) {
+            retired = updateScopeLifetimes(
+                after: after, mutation: lifetimeMutation, requestRootID: requestRootID,
+                keepsStructure: changedPaths != nil
+            )
+            updateSceneLifecycleTokens(before: before, after: after)
+            commit(after, hostReplacement: hostReplacement)
+            reconcileImmersiveActivationCommit(
+                before: before, after: after, action: action,
+                hostReplacement: hostReplacement != nil, oldRevision: oldRevision
+            )
+            refreshScopes(after: action, context: context, including: previousScopes, changedPaths: changedPaths)
+        }
 #if DEBUG
         if previousSceneLifetime != immersiveSpaceLifecycleToken {
             RouterSceneLifecycleTrace.record("scene.commit", "transition=\(id) revision=\(revision) previousLifetime=\(String(describing: previousSceneLifetime)) currentLifetime=\(String(describing: immersiveSpaceLifecycleToken)) source=\(context.source)")
         }
 #endif
-        refreshScopes(after: action, context: context, including: previousScopes, changedPaths: changedPaths)
         finishDismissedPresentations(
             ids: retired,
             before: before,
@@ -176,18 +186,17 @@ extension RouterStore {
         return .applied(id: id, before: before, after: after, revision: revision)
     }
 
+    /// The one assignment of an accepted transition. The caller wraps it in
+    /// the request's ``RouterNativeTransaction``.
     func commit(
         _ proposedState: RouterState<R>,
-        hostReplacement: RouterHostReplacement<R>?,
-        animation: RouterAnimation?
+        hostReplacement: RouterHostReplacement<R>?
     ) {
-        RouterNativeTransaction.commit(animation: animation) {
-            committedValue = .init(
-                state: proposedState,
-                hostDescriptor: hostReplacement?.descriptor ?? hostDescriptor,
-                hostGeneration: hostReplacement == nil ? committedValue.hostGeneration : UUID(),
-                revision: revision &+ 1
-            )
-        }
+        committedValue = .init(
+            state: proposedState,
+            hostDescriptor: hostReplacement?.descriptor ?? hostDescriptor,
+            hostGeneration: hostReplacement == nil ? committedValue.hostGeneration : UUID(),
+            revision: revision &+ 1
+        )
     }
 }

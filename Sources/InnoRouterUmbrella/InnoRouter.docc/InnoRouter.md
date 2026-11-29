@@ -42,7 +42,10 @@ runs, and deep-link admission is stricter, as described after the list.
   is not cancelled, so a surrounding `withAnimation` applies to the navigation
   change. `RouterDispatchTiming.immediateWhenIdle` lists the conditions. The
   Store's and scopes' own `dispatch` methods and the hosts' native bindings
-  keep committing on a later turn.
+  keep committing on a later turn. With either timing, a request whose
+  `RouterTransitionContext.animation` is set commits with that animation
+  instead, which now covers what the hosts render, not only the Store's
+  `state`.
 - Create a `RouterRestorationDriver` with `initialRestorePrecedence: .snapshot`
   to keep the Store from committing anything until the initial restore has
   run, unless an earlier request is still pending when activation starts,

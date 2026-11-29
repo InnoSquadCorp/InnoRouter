@@ -187,7 +187,9 @@ public struct RouterDispatchTiming: Sendable, Hashable {
 
     /// Commit before the call returns when the Store can do so without
     /// waiting, so a surrounding `withAnimation` or `withTransaction` applies
-    /// to the navigation change.
+    /// to the navigation change. A request whose context sets
+    /// `RouterTransitionContext.animation` commits with that animation
+    /// instead, with either timing.
     ///
     /// In this release a request commits immediately only when all of these
     /// hold; a later release may commit more requests immediately:
