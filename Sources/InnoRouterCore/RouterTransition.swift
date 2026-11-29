@@ -85,6 +85,14 @@ public enum RouterDeferralOverflowStrategy: String, Hashable, Sendable, Codable 
 /// Non-navigation metadata carried alongside one action.
 public struct RouterTransitionContext: Hashable, Sendable, Codable {
     public var source: RouterTransitionSource
+    /// The animation SwiftUI uses when the request commits a new state.
+    ///
+    /// It covers the Store's state and every scope projection that the hosts
+    /// render. For that commit it is used in place of the animation of a
+    /// surrounding `withAnimation` or `withTransaction`, and
+    /// ``RouterAnimation/none`` turns animation off. `nil`, the default,
+    /// leaves the surrounding transaction in effect. A request that ends
+    /// unchanged, deferred, or rejected commits nothing and does not use it.
     public var animation: RouterAnimation?
     public var requestKey: RouterRequestKey?
     public var coalescing: RouterRequestCoalescingStrategy

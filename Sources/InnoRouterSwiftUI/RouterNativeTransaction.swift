@@ -5,6 +5,9 @@ import SwiftUI
 #endif
 
 /// The only native animation boundary needed by the canonical Store engine.
+/// A commit publishes its lifetime slots, its state, and the scope refresh
+/// derived from it inside one call, so all of them reach SwiftUI with the
+/// request's animation.
 /// Non-SwiftUI execution performs the same state assignment without simulating UI.
 @MainActor
 enum RouterNativeTransaction {

@@ -32,6 +32,13 @@ has no policy or authorization and nothing else is pending, so a surrounding
 `withAnimation` applies to the change. It does not affect `RouterStore` and
 `RouterScope` `dispatch` methods or the hosts' native bindings.
 
+A request whose `RouterTransitionContext.animation` is set commits with that
+animation instead, with either timing, and `RouterAnimation.none` turns
+animation off. From 7.1.0 it covers what the hosts render, the `RouterScope`
+projections and presentation handles, as well as the Store's `state`; 7.0
+updated those outside it. A request that ends unchanged, deferred, or rejected
+commits nothing and does not use it.
+
 ## Basic host
 
 ```swift skip doc-fragment

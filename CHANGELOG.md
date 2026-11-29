@@ -143,6 +143,17 @@ Security). Behavior changes are marked in bold.
 
 ### Fixed
 
+- **A request's `RouterTransitionContext.animation` animates what the hosts
+  render.** The Store assigned its new state inside the request's animation,
+  but updated the values its hosts render, the `RouterScope` projections and
+  presentation handles, outside it: the navigation path, presentations, tab
+  selection, and split columns. A host therefore rendered the commit without
+  the request's animation, in whatever transaction surrounded the commit, so
+  `RouterAnimation.none` did not turn off a surrounding `withAnimation` under
+  `.immediateWhenIdle`. A commit now publishes all of them inside the
+  request's animation, with either dispatch timing. A request that ends
+  unchanged, deferred, or rejected commits nothing and still does not use its
+  animation. This dates from 7.0 and is verified end to end on macOS.
 - **A host without `linkHandling` derives its link plan from the state the
   Store holds when the request executes.** The plan was built at URL arrival
   and applied turns later, so a commit landing in between was silently

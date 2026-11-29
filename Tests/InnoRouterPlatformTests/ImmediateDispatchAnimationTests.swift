@@ -71,6 +71,34 @@ private struct PathProbe: View {
     }
 }
 
+/// Reads the lifetime slot behind the presentation handle, which the host's
+/// sheet binding reads, and reports each update as depth 0 or 1.
+private struct PresentationProbe: View {
+    let store: RouterStore<AnimatedRoute>
+    let log: AnimationProbeLog
+
+    var body: some View {
+        let depth = store.presentationHandle() == nil ? 0 : 1
+        Color.clear
+            .frame(width: CGFloat(10 + depth), height: 1)
+            .transaction { log.record(.init(depth: depth, animated: $0.animation != nil)) }
+    }
+}
+
+/// Reads the counter a host bumps to re-read a system binding, and reports
+/// each value as the update's depth.
+private struct ReconciliationProbe: View {
+    let scope: RouterScope<AnimatedRoute>
+    let log: AnimationProbeLog
+
+    var body: some View {
+        let depth = Int(scope.reconciliationRevision)
+        Color.clear
+            .frame(width: CGFloat(10 + depth), height: 1)
+            .transaction { log.record(.init(depth: depth, animated: $0.animation != nil)) }
+    }
+}
+
 @MainActor
 private final class AnimationMount {
     private let host: NSHostingView<AnyView>
@@ -95,6 +123,66 @@ private final class AnimationMount {
     }
 }
 
+/// A mounted `RouterHost` whose root scope's path is rendered by a probe.
+@MainActor
+private struct AnimationFixture {
+    typealias R = AnimatedRoute
+
+    let store: RouterStore<R>
+    let router: RouterActions<R>
+    /// Updates that rendered the root scope's path.
+    let log: AnimationProbeLog
+    /// Updates that rendered the root presentation handle.
+    let presentations: AnimationProbeLog
+    /// Updates that rendered the root scope's reconciliation revision.
+    let reconciliations: AnimationProbeLog
+    let mount: AnimationMount
+}
+
+@MainActor
+private func makeFixture(
+    _ timing: RouterDispatchTiming,
+    policies: [RouterPolicy<AnimatedRoute>] = []
+) async throws -> AnimationFixture {
+    var configuration = RouterStoreConfiguration<AnimatedRoute>(hostDescriptor: .init(
+        root: .stack, rootDeclarations: [.init(meaning: .declarationID("router.root"))]
+    ))
+    configuration.dispatchTiming = timing
+    configuration.policies = policies
+    let store = try RouterStore<AnimatedRoute>(configuration: configuration)
+    let log = AnimationProbeLog()
+    let presentations = AnimationProbeLog()
+    let reconciliations = AnimationProbeLog()
+    let box = RouterBox()
+    let mount = AnimationMount(AnyView(VStack(spacing: 0) {
+        RouterHost(store: store) { RouterCapture(box: box) }
+        PathProbe(scope: store.scope(), log: log)
+        PresentationProbe(store: store, log: presentations)
+        ReconciliationProbe(scope: store.scope(), log: reconciliations)
+    }))
+    try await until(pumping: mount) {
+        box.router != nil && !log.animated(atDepth: 0).isEmpty
+            && !presentations.animated(atDepth: 0).isEmpty && !reconciliations.animated(atDepth: 0).isEmpty
+    }
+    return AnimationFixture(
+        store: store, router: try #require(box.router), log: log,
+        presentations: presentations, reconciliations: reconciliations, mount: mount
+    )
+}
+
+@MainActor
+private func until(pumping mount: AnimationMount, _ condition: () -> Bool) async throws {
+    let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+    while !condition() {
+        try Task.checkCancellation()
+        guard ContinuousClock.now < deadline else { throw AnimationProbeTimeout() }
+        mount.layout()
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+    }
+}
+
 /// `RouterDispatchTiming.immediateWhenIdle` exists so that a caller's SwiftUI
 /// transaction wraps the navigation change. These tests mount a real
 /// `RouterHost` and check the transaction of the update that renders the new
@@ -102,43 +190,6 @@ private final class AnimationMount {
 @Suite("Immediate dispatch animation", .serialized, .timeLimit(.minutes(1)))
 @MainActor
 struct ImmediateDispatchAnimationTests {
-    private typealias R = AnimatedRoute
-
-    private struct Fixture {
-        let store: RouterStore<R>
-        let router: RouterActions<R>
-        let log: AnimationProbeLog
-        let mount: AnimationMount
-    }
-
-    private func makeFixture(_ timing: RouterDispatchTiming) async throws -> Fixture {
-        var configuration = RouterStoreConfiguration<R>(hostDescriptor: .init(
-            root: .stack, rootDeclarations: [.init(meaning: .declarationID("router.root"))]
-        ))
-        configuration.dispatchTiming = timing
-        let store = try RouterStore<R>(configuration: configuration)
-        let log = AnimationProbeLog()
-        let box = RouterBox()
-        let mount = AnimationMount(AnyView(VStack(spacing: 0) {
-            RouterHost(store: store) { RouterCapture(box: box) }
-            PathProbe(scope: store.scope(), log: log)
-        }))
-        try await until(pumping: mount) { box.router != nil && !log.animated(atDepth: 0).isEmpty }
-        return Fixture(store: store, router: try #require(box.router), log: log, mount: mount)
-    }
-
-    private func until(pumping mount: AnimationMount, _ condition: () -> Bool) async throws {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
-        while !condition() {
-            try Task.checkCancellation()
-            guard ContinuousClock.now < deadline else { throw AnimationProbeTimeout() }
-            mount.layout()
-            await withCheckedContinuation { continuation in
-                DispatchQueue.main.async { continuation.resume() }
-            }
-        }
-    }
-
     @Test("Immediate timing renders the pushed path inside the caller's animation")
     func immediatePushIsAnimated() async throws {
         let fixture = try await makeFixture(.immediateWhenIdle)
@@ -196,6 +247,101 @@ struct ImmediateDispatchAnimationTests {
         withAnimation(.linear(duration: 0.2)) { _ = fixture.router.back() }
         try await until(pumping: fixture.mount) { !fixture.log.animated(atDepth: 1).isEmpty }
         #expect(fixture.log.animated(atDepth: 1).first == true)
+    }
+}
+
+/// `RouterTransitionContext.animation` is the animation of the commit itself.
+/// Each probe reads only one value a host reads, the scope's path or the
+/// presentation handle, so it sees the request's animation only when the
+/// Store publishes that value inside the animation, not just its state.
+@Suite("Request animation", .serialized, .timeLimit(.minutes(1)))
+@MainActor
+struct RequestAnimationRenderTests {
+    @Test("A request's animation reaches the host's render", arguments: [
+        RouterDispatchTiming.deferred, .immediateWhenIdle,
+    ])
+    func requestAnimationIsRendered(timing: RouterDispatchTiming) async throws {
+        let fixture = try await makeFixture(timing)
+        defer { fixture.mount.close() }
+
+        let task = fixture.router.dispatch(
+            .push(.detail), context: .init(animation: .easeInOut(duration: 0.2))
+        )
+        guard case .applied = await task.value else {
+            Issue.record("The animated push did not apply")
+            return
+        }
+
+        try await until(pumping: fixture.mount) { !fixture.log.animated(atDepth: 1).isEmpty }
+        #expect(fixture.log.animated(atDepth: 1).first == true)
+    }
+
+    @Test("A request's disabled animation overrides the caller's")
+    func requestDisabledAnimationWins() async throws {
+        let fixture = try await makeFixture(.immediateWhenIdle)
+        defer { fixture.mount.close() }
+
+        withAnimation(.linear(duration: 0.2)) {
+            _ = fixture.router.dispatch(.push(.detail), context: .init(animation: RouterAnimation.none))
+        }
+        #expect(fixture.store.state.root == .stack(path: [.detail]))
+
+        try await until(pumping: fixture.mount) { !fixture.log.animated(atDepth: 1).isEmpty }
+        #expect(fixture.log.animated(atDepth: 1).allSatisfy { $0 == false })
+    }
+
+    @Test("A presentation's handle reaches the host inside the request's animation")
+    func requestAnimationCoversPresentationHandle() async throws {
+        let fixture = try await makeFixture(.deferred)
+        defer { fixture.mount.close() }
+
+        let presented = fixture.router.dispatch(
+            .present(.init(route: .detail, style: .sheet)),
+            context: .init(animation: .easeInOut(duration: 0.2))
+        )
+        guard case .applied = await presented.value else {
+            Issue.record("The animated sheet was not presented")
+            return
+        }
+        try await until(pumping: fixture.mount) { !fixture.presentations.animated(atDepth: 1).isEmpty }
+        #expect(fixture.presentations.animated(atDepth: 1).first == true)
+
+        let dismissed = fixture.router.dispatch(
+            .dismissPresentation, context: .init(animation: RouterAnimation.none)
+        )
+        guard case .applied = await dismissed.value else {
+            Issue.record("The sheet was not dismissed")
+            return
+        }
+        try await until(pumping: fixture.mount) { fixture.presentations.updates.last?.depth == 0 }
+    }
+
+    @Test("A request that commits nothing renders without its animation")
+    func uncommittedRequestIsNotAnimated() async throws {
+        let gate = RouterPolicy<AnimatedRoute>(name: "gate") { transition in
+            if case .push = transition.action { return .reject("gate") }
+            return .allow
+        }
+        let fixture = try await makeFixture(.deferred, policies: [gate])
+        defer { fixture.mount.close() }
+        let scope = fixture.store.scope()
+        // A system request makes the host re-read its binding even when
+        // nothing commits, so the probe renders once for each request.
+        let context = RouterTransitionContext(source: .system, animation: .easeInOut(duration: 0.2))
+
+        guard case .unchanged = await scope.perform(.replaceStack([]), context: context) else {
+            Issue.record("Expected an unchanged outcome")
+            return
+        }
+        try await until(pumping: fixture.mount) { !fixture.reconciliations.animated(atDepth: 1).isEmpty }
+        #expect(fixture.reconciliations.animated(atDepth: 1).allSatisfy { $0 == false })
+
+        guard case .rejected = await scope.perform(.push(.detail), context: context) else {
+            Issue.record("Expected the policy to reject the push")
+            return
+        }
+        try await until(pumping: fixture.mount) { !fixture.reconciliations.animated(atDepth: 2).isEmpty }
+        #expect(fixture.reconciliations.animated(atDepth: 2).allSatisfy { $0 == false })
     }
 }
 
