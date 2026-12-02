@@ -45,20 +45,24 @@ func submitDefaultRouterPlanLink<R: Route>(
 ) {
     guard let resolver = routeType as? any DeepLinkRoute.Type,
           let route = resolver.resolveDeepLink(url) as? R else { return }
-    // Decides only which host answers. Whether the link applies is decided
-    // again, from the state at execution, by the request itself. An expired
-    // scope has no state to decide from.
-    let isApplicable = scope.state.map { (try? fallbackPlan(route, $0)) != nil } ?? false
-    let authorization = RouterRequestAuthorization<R>(matchedRoutes: [route], configuration: nil)
-    let executionPrecondition = scope.captureLinkAuthorizationPrecondition(request: authorization)
     let path = scope.path
-    let preparation: RouterRequestPreparationBuilder<R> = { state in
+    // Arrival, submission, and execution share one derivation while the
+    // state they see is equal; a commit in between derives the plan again.
+    let preparation = memoizedRouterPreparation(RouterPreparationMemo<R>()) { state in
         do {
             return .action(.apply(try fallbackPlan(route, state)))
         } catch {
             return .rejected(routerPreparationRejection(for: error, at: path))
         }
     }
+    // Decides only which host answers. Whether the link applies is decided
+    // again, from the state at execution, by the request itself. An expired
+    // scope has no state to decide from.
+    let isApplicable = scope.state.map { state in
+        if case .action = preparation(state) { true } else { false }
+    } ?? false
+    let authorization = RouterRequestAuthorization<R>(matchedRoutes: [route], configuration: nil)
+    let executionPrecondition = scope.captureLinkAuthorizationPrecondition(request: authorization)
     context.arbiter.submit(url: url, source: source, depth: context.depth, isApplicable: isApplicable) {
         Task { @MainActor in
             let outcome = await scope.performRoot(
