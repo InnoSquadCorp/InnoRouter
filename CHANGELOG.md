@@ -109,6 +109,17 @@ Security). Behavior changes are marked in bold.
   transition that is deferred or rejected, by a policy or authorization or by
   the Store when it cannot apply the restored state, ends the hold, and the
   waiting requests then run on the state before the snapshot.
+- `RouterRestorationDriver.settledActivation()`, which waits for the
+  activation in progress and returns its result, or throws its error. While
+  one activation loads its snapshot, `activate()` still returns
+  `.alreadyActive` at once to every other caller, as in 7.0, and the
+  restoration modifier discards the result of the activation it starts; a
+  caller that needs that result awaits this method. With no activation in
+  progress it returns `lastActivation` at once. It never starts an activation
+  and holds no claim on the driver, so the wait ends with `CancellationError`
+  when the driver stops or its last attachment detaches. Do not await it from
+  a policy, an authorization check, or a partial-restoration validator, which
+  the activation itself waits for.
 - `RouterTabHost(_:linkHandling:)`, a nonthrowing initializer for the
   macro-first path that starts on the first declared tab, and
   `RouterTabHost.validationFailure`. An invalid hand-written `routerTabs`

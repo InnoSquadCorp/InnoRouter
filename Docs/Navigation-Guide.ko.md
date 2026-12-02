@@ -156,8 +156,11 @@ deep link 처리·scene lifecycle이 만든 요청은 store에 도달한 뒤부�
 주세요.
 
 다른 activation이 아직 진행 중일 때 `activate()`는 `.alreadyActive`를 반환하므로, 이 결과가
-복원이 끝났다는 뜻은 아닙니다. driver의 `status`를 관찰하거나 끝난 뒤 `lastActivation`을
-읽으세요.
+복원이 끝났다는 뜻은 아닙니다. 그 activation의 결과나 오류를 받으려면
+`settledActivation()`을 await하세요. 진행 중인 activation이 없으면 `lastActivation`을 바로
+반환합니다. 이 호출은 activation을 시작하지도, driver를 계속 실행되게 붙잡지도 않습니다.
+driver가 멈추거나 마지막 host가 분리되면 대기는 `CancellationError`로 끝납니다. activation이
+기다리는 policy, authorization 검사, 부분 복원 validator 안에서는 await하지 마세요.
 
 중단된 worker와 caller 소유권은 이후 activation을 변경할 수 없습니다. cloud sync는
 계속 앱이 선택하는 별도 책임입니다.

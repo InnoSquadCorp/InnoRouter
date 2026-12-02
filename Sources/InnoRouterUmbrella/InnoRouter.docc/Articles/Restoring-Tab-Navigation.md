@@ -137,8 +137,14 @@ the application's final fallback and is not reconciled again.
 Observe `driver.status` for loading, saving, and storage/decoding failures.
 Inspect `driver.lastActivation` for a missing snapshot or the restore result.
 `activate()` returns `.alreadyActive` while another activation is still in
-progress, so read `lastActivation` once `status` settles rather than assuming
-the restore has run.
+progress, so that result does not mean the restore has run. From 7.1.0,
+`try await driver.settledActivation()` waits for the activation in progress
+and returns its result, or throws its error; with none in progress it returns
+`lastActivation` at once. It never starts an activation and does not keep the
+driver running, so the wait ends with `CancellationError` when the driver
+stops or the last host detaches. Never await it from a policy, an
+authorization check, or a partial-restoration validator, which the activation
+itself waits for.
 For a restored result, inspect `outcome.transition`: `.applied`, `.unchanged`,
 `.rejected`, and `.deferred` have different meanings. A nonthrowing return does
 not prove that saved navigation was applied. A newer navigation commit can
