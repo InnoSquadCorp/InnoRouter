@@ -142,7 +142,16 @@ struct RouterRestorationPrecedenceTests {
         #expect(fixture.store.revision == 3)
         #expect(fixture.store.activeTransitionID == nil)
         #expect(fixture.store.reservedLaneID == nil)
+
+        // Each commit schedules an automatic save, and `status` reads
+        // `.saving` until that save's write returns. Read it once the last
+        // commit's save has finished.
+        try await waitUntil("the last automatic save finished") {
+            fixture.driver.scheduledSaveTask == nil
+        }
         #expect(fixture.driver.status == .active)
+        let saved = try RouterSnapshotCodec<R>(currentVersion: 1).decode(try #require(fixture.storage.data))
+        #expect(saved.root == .stack(path: [.saved, .early, .later]))
     }
 
     @Test("A missing snapshot or a failed load releases the held requests")
