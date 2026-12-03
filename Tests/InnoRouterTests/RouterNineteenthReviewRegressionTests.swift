@@ -123,9 +123,18 @@ struct RouterNineteenthReviewRegressionTests {
     @Test("An accepted remove is not undone by an older save")
     func acceptedRemoveIsNotUndoneByOlderSave() async throws {
         let codec = try RouterSnapshotCodec<NineteenthReviewRoute>(currentVersion: 1)
-        let stored = try codec.encode(.rootStack(path: [.saved]))
-        let storage = NineteenthReviewRecordingStorage(data: stored)
-        let store = RouterStore<NineteenthReviewRoute>()
+        let storedState = RouterState<NineteenthReviewRoute>.rootStack(path: [.saved])
+        let storage = NineteenthReviewRecordingStorage(data: try codec.encode(storedState))
+        let (enqueuedSaves, didEnqueueSave) = AsyncStream.makeStream(of: Void.self)
+        defer { didEnqueueSave.finish() }
+        var configuration = RouterStoreConfiguration<NineteenthReviewRoute>()
+        configuration.runtimeDependencies.willEnqueueRestorationSave = { didEnqueueSave.yield() }
+        // The store already holds the stored snapshot, so the initial restore
+        // commits nothing. A changed restore would commit after the removal,
+        // and that commit's automatic save, accepted after the removal, would
+        // legitimately write the restored state back. Reading the file right
+        // after the removal would then race that newer save.
+        let store = try RouterStore(initialState: storedState, configuration: configuration)
         let driver = RouterRestorationDriver(
             store: store,
             codec: codec,
@@ -143,26 +152,44 @@ struct RouterNineteenthReviewRegressionTests {
         // queue instead of running as they are submitted.
         _ = try await firstElement(from: storage.loads, what: "blocking load")
 
+        // Wait until the save is queued at storage, not for `.saving`. The save
+        // publishes `.saving` before its last staleness check, and a remove
+        // accepted before that check stops the save there instead. Once the
+        // save is queued, only the remove's revocation keeps it from writing.
         let save = Task(priority: .low) { @MainActor in try await driver.save() }
-        try await waitUntil("the save reaches storage") { driver.status == .saving }
+        _ = try await firstElement(from: enqueuedSaves, what: "save queued behind the load")
 
-        let remove = Task(priority: .high) { @MainActor in try await driver.removeSnapshot() }
-        // Hand the main actor to the higher-priority remove so it reaches its
-        // own storage call. Ordering is decided by submission, not by this.
-        for _ in 0 ..< 10 {
-            await Task.yield()
+        let (reservations, reservationContinuation) = AsyncStream.makeStream(
+            of: RouterDurabilityReservation.self
+        )
+        defer { reservationContinuation.finish() }
+        try await RouterDurabilityTestSupport.withReservationObserver({ reservation in
+            reservationContinuation.yield(reservation)
+        }) {
+            let remove = Task(priority: .high) { @MainActor in try await driver.removeSnapshot() }
+            defer { remove.cancel() }
+            // Release storage only after the driver accepts the remove, so the
+            // older save is still queued behind the load when it is revoked.
+            #expect(try await firstElement(
+                from: reservations,
+                what: "snapshot removal reservation"
+            ) == .init(ticket: 1, command: .remove))
+            storage.releaseLoad()
+            _ = try await activation.value
+            try await save.value
+            try await remove.value
         }
 
-        storage.releaseLoad()
-        _ = try? await activation.value
-        _ = try? await save.value
-        try await remove.value
-
+        // Without a commit, the driver accepted no save after the removal.
+        #expect(store.revision == 0)
         let state = storage.state
         #expect(
             state.file == nil,
             "durable state survived the accepted remove; storage order: \(state.operations)"
         )
+        // The remove revokes the older save before it reaches storage, so
+        // that save does not write before the removal either.
+        #expect(state.operations == ["remove"])
     }
 
     /// R6R19-F03 — an unfinished initial restore stays retryable regardless of
