@@ -1,8 +1,16 @@
 # InnoRouter
 
+[![Release](https://img.shields.io/github/v/release/InnoSquadCorp/InnoRouter)](https://github.com/InnoSquadCorp/InnoRouter/releases) [![Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FInnoSquadCorp%2FInnoRouter%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter) [![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FInnoSquadCorp%2FInnoRouter%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter) [![License](https://img.shields.io/github/license/InnoSquadCorp/InnoRouter)](LICENSE)
+
 [English](README.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [简体中文](README.zh-Hans.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
 
 Navegación tipada para SwiftUI basada en macros: un enum de rutas, un árbol de estado recursivo y una sola autoridad mutable.
+
+- **Un enum para cada destino.** `@Router` convierte un enum de rutas en navegación tipada; `@TabItem`, `@Scene` y `@FeatureRoute` añaden pestañas, ventanas y módulos de funcionalidad al mismo router.
+- **Deep links que fallan de forma segura.** Las listas de esquemas y hosts permitidos rechazan URLs mal formadas o no aprobadas, y los enlaces pendientes pueden esperar a la autenticación.
+- **Resultados de presentación tipados.** `@PresentationResult` devuelve un valor tipado desde una pantalla presentada.
+- **Restaurable, testeable e inspeccionable.** Restauración de estado e historial, `RouterTestStore` sin host y un Inspector que oculta los payloads.
+- **Listo para agentes de código.** Incluye una [skill para Claude Code y Codex](skills/README.md) que enseña la API actual a los agentes.
 
 Esta guía corresponde a **7.0.1**, [publicada el 16 de octubre de 2026 (UTC)](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.0.1). Los informes históricos conservan su versión y commit originales.
 

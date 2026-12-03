@@ -1,8 +1,16 @@
 # InnoRouter
 
+[![Release](https://img.shields.io/github/v/release/InnoSquadCorp/InnoRouter)](https://github.com/InnoSquadCorp/InnoRouter/releases) [![Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FInnoSquadCorp%2FInnoRouter%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter) [![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FInnoSquadCorp%2FInnoRouter%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter) [![License](https://img.shields.io/github/license/InnoSquadCorp/InnoRouter)](LICENSE)
+
 [English](README.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [简体中文](README.zh-Hans.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
 
 以宏为核心的 SwiftUI 类型安全导航：一个路由枚举、一棵递归状态树、一个可变状态管理者。
+
+- **一个 enum 覆盖所有目的地。** `@Router` 把路由 enum 变成类型安全的导航；`@TabItem`、`@Scene` 和 `@FeatureRoute` 把标签页、窗口和功能模块加入同一个路由器。
+- **默认拒绝的深层链接。** scheme 与 host 白名单会拒绝格式错误或未获批准的 URL，待处理的链接可以等待认证完成。
+- **类型化的展示结果。** `@PresentationResult` 从展示的页面返回类型化的值。
+- **可恢复、可测试、可观察。** 状态恢复与历史记录、无需宿主即可运行的 `RouterTestStore`，以及隐藏 payload 的 Inspector。
+- **面向编码代理。** 附带的 [Claude Code 与 Codex 技能](skills/README.md) 向代理说明当前 API。
 
 本指南面向[于 2026 年 10 月 16 日（UTC）正式发布的 **7.0.1**](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.0.1)。历史验证记录保留原有版本和提交范围。
 

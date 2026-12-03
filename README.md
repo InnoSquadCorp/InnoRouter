@@ -1,8 +1,16 @@
 # InnoRouter
 
+[![Release](https://img.shields.io/github/v/release/InnoSquadCorp/InnoRouter)](https://github.com/InnoSquadCorp/InnoRouter/releases) [![Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FInnoSquadCorp%2FInnoRouter%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter) [![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FInnoSquadCorp%2FInnoRouter%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter) [![License](https://img.shields.io/github/license/InnoSquadCorp/InnoRouter)](LICENSE)
+
 [English](README.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [简体中文](README.zh-Hans.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
 
 Macro-first, typed navigation for SwiftUI. One route enum, one recursive state tree, one mutable authority.
+
+- **One enum for every destination.** `@Router` turns a route enum into typed navigation; `@TabItem`, `@Scene`, and `@FeatureRoute` add tabs, windows, and feature modules to the same router.
+- **Deep links that fail closed.** Scheme and host allowlists reject malformed or unapproved URLs, and pending links can wait for authentication.
+- **Typed presentation results.** `@PresentationResult` returns a typed value from a presented screen.
+- **Restorable, testable, inspectable.** State restoration and history, `RouterTestStore` without a host, and a payload-redacted Inspector.
+- **Ready for coding agents.** A bundled [Claude Code and Codex skill](skills/README.md) teaches agents the current API.
 
 This guide targets **7.0.1**, [published October 16, 2026 (UTC)](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.0.1). Historical validation reports retain their original version and commit scope.
 

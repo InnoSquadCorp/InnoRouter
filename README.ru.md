@@ -1,8 +1,16 @@
 # InnoRouter
 
+[![Release](https://img.shields.io/github/v/release/InnoSquadCorp/InnoRouter)](https://github.com/InnoSquadCorp/InnoRouter/releases) [![Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FInnoSquadCorp%2FInnoRouter%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter) [![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FInnoSquadCorp%2FInnoRouter%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter) [![License](https://img.shields.io/github/license/InnoSquadCorp/InnoRouter)](LICENSE)
+
 [English](README.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [简体中文](README.zh-Hans.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
 
 Типобезопасная навигация SwiftUI на основе макросов: один enum маршрутов, рекурсивное дерево состояния и единственный владелец изменений.
+
+- **Один enum для всех экранов.** `@Router` превращает enum маршрутов в типизированную навигацию; `@TabItem`, `@Scene` и `@FeatureRoute` добавляют вкладки, окна и модули фич в тот же роутер.
+- **Диплинки, которые безопасно отказывают.** Списки разрешённых схем и хостов отклоняют некорректные или неодобренные URL, а отложенные ссылки могут дождаться авторизации.
+- **Типизированные результаты показа.** `@PresentationResult` возвращает типизированное значение с показанного экрана.
+- **Восстановление, тесты, инспекция.** Восстановление состояния и история, `RouterTestStore` без хоста и Inspector со скрытыми payload.
+- **Готов к работе с агентами.** В комплекте [навык для Claude Code и Codex](skills/README.md), который знакомит агентов с актуальным API.
 
 Руководство описывает **7.0.1**, [опубликованную 16 октября 2026 года (UTC)](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.0.1). Исторические отчёты сохраняют исходную версию и привязку к коммиту.
 

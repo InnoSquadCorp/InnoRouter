@@ -1,8 +1,16 @@
 # InnoRouter
 
+[![Release](https://img.shields.io/github/v/release/InnoSquadCorp/InnoRouter)](https://github.com/InnoSquadCorp/InnoRouter/releases) [![Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FInnoSquadCorp%2FInnoRouter%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter) [![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FInnoSquadCorp%2FInnoRouter%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter) [![License](https://img.shields.io/github/license/InnoSquadCorp/InnoRouter)](LICENSE)
+
 [English](README.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [简体中文](README.zh-Hans.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
 
 マクロを中心とした SwiftUI の型安全なナビゲーション。1 つのルート enum、再帰的な状態ツリー、単一の変更権限で構成します。
+
+- **すべての遷移先を 1 つの enum で。** `@Router` がルート enum を型安全なナビゲーションに変え、`@TabItem`、`@Scene`、`@FeatureRoute` でタブ・ウィンドウ・機能モジュールを同じルーターに追加します。
+- **安全側に倒れるディープリンク。** scheme と host の許可リストが不正または未承認の URL を拒否し、保留中のリンクは認証完了まで待機できます。
+- **型付きの画面結果。** `@PresentationResult` が表示した画面から型付きの値を受け取ります。
+- **復元・テスト・観察が可能。** 状態の復元と履歴、ホストなしで動く `RouterTestStore`、payload を伏せる Inspector を提供します。
+- **コーディングエージェント対応。** 同梱の [Claude Code・Codex スキル](skills/README.md) がエージェントに現在の API を伝えます。
 
 このガイドは、[2026 年 10 月 16 日（UTC）に正式公開された **7.0.1**](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.0.1) を対象とします。過去の検証記録は元のバージョンとコミットの範囲を保持します。
 
