@@ -44,15 +44,15 @@ public final class RouterRestorationDriver<R: Route> {
     @ObservationIgnored
     package let saveDebounce: Duration
     @ObservationIgnored
-    private var observationID: UUID?
+    var observationID: UUID?
     @ObservationIgnored
     package var scheduledSaveTask: Task<Void, Never>?
     @ObservationIgnored
-    private var activeRestoreTransitionID: RouterTransitionID?
+    var activeRestoreTransitionID: RouterTransitionID?
     @ObservationIgnored
-    private var activeRestoreRequestRootID: RouterTransitionID?
+    var activeRestoreRequestRootID: RouterTransitionID?
     @ObservationIgnored
-    private var activeRestoreDeferralID: RouterDeferralID?
+    var activeRestoreDeferralID: RouterDeferralID?
     @ObservationIgnored
     private var attachmentIDs: Set<UUID> = []
     @ObservationIgnored
@@ -76,7 +76,7 @@ public final class RouterRestorationDriver<R: Route> {
     @ObservationIgnored
     private var automaticSaveBaselineRevision: UInt64
     @ObservationIgnored
-    private var automaticSaveIsEnabled = false
+    var automaticSaveIsEnabled = false
     @ObservationIgnored
     private var activationGeneration: UInt64 = 0
     @ObservationIgnored
@@ -551,76 +551,5 @@ extension RouterRestorationDriver {
               observationID != nil else {
             throw CancellationError()
         }
-    }
-
-    private func startObservation() {
-        guard observationID == nil else { return }
-        observationID = store.addSynchronousEventObserver { [weak self] event in
-            self?.observe(event)
-        }
-    }
-
-    private func observe(_ event: RouterEvent<R>) {
-        switch event {
-        case .committed(let transitionID, _, _, _, let context):
-            automaticSaveIsEnabled = true
-            finishRestoreIfNeeded(transitionID: transitionID, context: context)
-            scheduleSave()
-        case .unchanged(let transitionID, _, _, let context):
-            if isActiveRestoreEvent(transitionID: transitionID, context: context) {
-                automaticSaveIsEnabled = true
-            }
-            finishRestoreIfNeeded(transitionID: transitionID, context: context)
-        case .rejected(let transitionID, _, _, _, let context):
-            finishRestoreIfNeeded(transitionID: transitionID, context: context)
-        case .deferred(let transitionID, _, _, let deferral, let context):
-            guard isActiveRestoreEvent(transitionID: transitionID, context: context) else {
-                return
-            }
-            activeRestoreDeferralID = deferral.id
-        case .started, .policyPrepared, .platformAdapted:
-            break
-        }
-    }
-
-    private func finishRestoreIfNeeded(
-        transitionID: RouterTransitionID,
-        context: RouterTransitionContext
-    ) {
-        guard isActiveRestoreEvent(transitionID: transitionID, context: context) else {
-            return
-        }
-        clearActiveRestoreRequest()
-    }
-
-    private func isActiveRestoreEvent(
-        transitionID: RouterTransitionID,
-        context: RouterTransitionContext
-    ) -> Bool {
-        guard context.source == .restoration else { return false }
-        if transitionID == activeRestoreTransitionID { return true }
-        guard let activeRestoreDeferralID else { return false }
-        return context.resumedDeferral == activeRestoreDeferralID
-    }
-
-    private func clearActiveRestoreRequest(_ matching: RouterTransitionID? = nil) {
-        guard matching == nil || activeRestoreRequestRootID == matching else { return }
-        activeRestoreTransitionID = nil
-        activeRestoreRequestRootID = nil
-        activeRestoreDeferralID = nil
-    }
-
-    private func cancelActiveRestoreRequest() {
-        releaseInitialRestoreLane(reservedRestoreLane)
-        if let activeRestoreRequestRootID {
-            store.cancelRequestFamily(activeRestoreRequestRootID)
-        }
-        clearActiveRestoreRequest()
-    }
-
-    private func stopObservation() {
-        guard let observationID else { return }
-        store.removeSynchronousEventObserver(observationID)
-        self.observationID = nil
     }
 }
