@@ -212,6 +212,36 @@ public enum MacroFirstConsumerProbe {
         } root: {
             ExternalActions()
         }.body
+
+        let splitStore = try ExternalRoute.makeRouterSplitHostStore(
+            sidebarDeclarationID: "split.sidebar", detailDeclarationID: "split.detail"
+        )
+        let splitHost = try RouterSplitHost(
+            store: splitStore,
+            sidebarDeclarationID: "split.sidebar", detailDeclarationID: "split.detail"
+        ) {
+            Text("Sidebar")
+        } root: {
+            ExternalActions()
+        }
+        precondition(splitHost.validationFailure == nil)
+        _ = splitHost.body
+
+        let threeColumnStore = try ExternalRoute.makeRouterThreeColumnSplitHostStore(
+            sidebarDeclarationID: "split.sidebar", contentDeclarationID: "split.content",
+            detailDeclarationID: "split.detail"
+        )
+        let threeColumnHost = try RouterThreeColumnSplitHost(
+            store: threeColumnStore, sidebarDeclarationID: "split.sidebar",
+            contentDeclarationID: "split.content", detailDeclarationID: "split.detail"
+        ) {
+            Text("Sidebar")
+        } content: {
+            Text("Content")
+        } detail: {
+            ExternalActions()
+        }
+        precondition(threeColumnHost.validationFailure == nil)
 #endif
 
         _ = try RouterTabHost(ExternalRoute.self, initial: .home).body

@@ -1,7 +1,7 @@
 # product<TAB>maximum public symbols
 # Unreleased 7.0 candidate, extracted with Xcode 27.0 (27A266a).
 # Exact reviewed surface; no allowance for additional symbols.
-# InnoRouter +15 after 7.0.1: RouterDispatchTiming (struct and two static
+# InnoRouter +19 after 7.0.1: RouterDispatchTiming (struct and two static
 # members), RouterStoreConfiguration.dispatchTiming,
 # DeepLinkFeatureRuntime.admitsOrigin(of:schemes:hosts:),
 # RouterRestorationPrecedence (struct and two static members),
@@ -9,11 +9,15 @@
 # RouterRestorationDriver.settledActivation(),
 # RouterTabHost.init(_:linkHandling:), RouterTabHost.validationFailure,
 # DestinationRoute.makeRouterHostStore(),
-# DestinationRoute.makeRouterHostStore(configuration:), and
-# DestinationRoute.makeRouterTabHostStore(initial:badges:orphanPolicy:configuration:).
+# DestinationRoute.makeRouterHostStore(configuration:),
+# DestinationRoute.makeRouterTabHostStore(initial:badges:orphanPolicy:configuration:),
+# RouterSplitHost.validationFailure,
+# RouterThreeColumnSplitHost.validationFailure,
+# DestinationRoute.makeRouterSplitHostStore(initialSidebarPath:initialPath:layout:sidebarDeclarationID:detailDeclarationID:configuration:),
+# and DestinationRoute.makeRouterThreeColumnSplitHostStore(initialSidebarPath:initialContentPath:initialDetailPath:layout:sidebarDeclarationID:contentDeclarationID:detailDeclarationID:configuration:).
 # Six existing initializers gained a defaulted parameter (two
 # RouterStoreConfiguration, four RouterRestorationDriver); each replaces its
 # old symbol, so the count is unchanged by them.
-InnoRouter	1840
+InnoRouter	1844
 InnoRouterInspector	236
 InnoRouterTesting	275

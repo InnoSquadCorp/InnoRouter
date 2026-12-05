@@ -122,6 +122,36 @@ enum MacrosSmokeConsumer {
             initial: .settings, orphanPolicy: .preserveDormant
         )
         _ = try RouterTabHost(store: tabStore, orphanPolicy: .preserveDormant).body
+#if !os(watchOS)
+        let splitStore = try RouterMacroSmokeRoute.makeRouterSplitHostStore(
+            initialPath: [.detail(id: "42")],
+            sidebarDeclarationID: "split.sidebar", detailDeclarationID: "split.detail"
+        )
+        let splitHost = try RouterSplitHost(
+            store: splitStore, sidebarDeclarationID: "split.sidebar", detailDeclarationID: "split.detail"
+        ) {
+            Text("Sidebar")
+        } root: {
+            RouterMacroSmokeActions()
+        }
+        _ = splitHost.body
+        let _: RouterHostValidationFailure? = splitHost.validationFailure
+        let threeColumnStore = try RouterMacroSmokeRoute.makeRouterThreeColumnSplitHostStore(
+            sidebarDeclarationID: "split.sidebar", contentDeclarationID: "split.content",
+            detailDeclarationID: "split.detail"
+        )
+        let threeColumnHost = try RouterThreeColumnSplitHost(
+            store: threeColumnStore, sidebarDeclarationID: "split.sidebar",
+            contentDeclarationID: "split.content", detailDeclarationID: "split.detail"
+        ) {
+            Text("Sidebar")
+        } content: {
+            Text("Content")
+        } detail: {
+            RouterMacroSmokeActions()
+        }
+        let _: RouterHostValidationFailure? = threeColumnHost.validationFailure
+#endif
         let precedenceDriver = RouterRestorationDriver(
             store: tabStore,
             codec: try RouterSnapshotCodec<RouterMacroSmokeRoute>(currentVersion: 1),

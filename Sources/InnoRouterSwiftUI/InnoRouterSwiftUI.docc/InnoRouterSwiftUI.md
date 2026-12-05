@@ -22,8 +22,10 @@ The canonical runtime consists of:
 
 A host owns its store by default. Retain and inject a store at an application
 boundary only for restoration, policies, inspection, or direct observation.
-From 7.1.0, `makeRouterHostStore()` and `makeRouterTabHostStore(...)` create a
-Store already declared for `RouterHost(store:)` or `RouterTabHost(store:)`.
+From 7.1.0, `makeRouterHostStore()`, `makeRouterTabHostStore(...)`,
+`makeRouterSplitHostStore(...)`, and `makeRouterThreeColumnSplitHostStore(...)`
+create a Store already declared for `RouterHost(store:)`,
+`RouterTabHost(store:)`, or the matching split host.
 
 `RouterActions` methods such as `go(_:)` return a task and, by default, commit
 on a later main-actor turn. From 7.1.0, `RouterStoreConfiguration.dispatchTiming`

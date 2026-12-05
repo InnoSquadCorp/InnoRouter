@@ -108,6 +108,44 @@ struct MacroFirstSplitExample: View {
     }
 }
 
+/// The same split view over a Store that something besides the host also
+/// needs, such as a restoration driver. The factory declares the Store for
+/// this host, so both receive the same declaration IDs.
+struct MacroFirstRetainedSplitExample: View {
+    static func makeStore() throws -> RouterStore<MacroFirstRoute> {
+        try MacroFirstRoute.makeRouterSplitHostStore(
+            sidebarDeclarationID: "split.sidebar", detailDeclarationID: "split.detail"
+        )
+    }
+
+    private let host: Result<RouterSplitHost<MacroFirstRoute, MacroFirstSplitSidebar, Text>, Error>
+
+    init(store: RouterStore<MacroFirstRoute>) {
+        do {
+            host = .success(try RouterSplitHost(
+                store: store,
+                sidebarDeclarationID: "split.sidebar", detailDeclarationID: "split.detail"
+            ) {
+                MacroFirstSplitSidebar()
+            } root: {
+                Text("Select a product")
+            })
+        } catch {
+            host = .failure(error)
+        }
+    }
+
+    var body: some View {
+        switch host {
+        // If the Store's owner later replaces its host declaration, the host
+        // renders recovery UI, and its `validationFailure` names the cause.
+        case .success(let host): host
+        case .failure:
+            ContentUnavailableView("Navigation unavailable", systemImage: "exclamationmark.triangle")
+        }
+    }
+}
+
 private struct MacroFirstSplitSidebar: View {
     @EnvironmentRouter(MacroFirstRoute.self) private var router
 

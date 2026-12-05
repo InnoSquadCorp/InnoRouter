@@ -136,10 +136,12 @@ relationship | memberOf | DeepLinkURLParameter.name | DeepLinkURLParameter |  |
 relationship | memberOf | DeepLinkURLParameter.value | DeepLinkURLParameter |  |
 relationship | memberOf | DestinationRoute.makeRouterHostStore() | DestinationRoute |  |
 relationship | memberOf | DestinationRoute.makeRouterHostStore(configuration:) | DestinationRoute |  |
+relationship | memberOf | DestinationRoute.makeRouterSplitHostStore(initialSidebarPath:initialPath:layout:sidebarDeclarationID:detailDeclarationID:configuration:) | DestinationRoute |  |
 relationship | memberOf | DestinationRoute.makeRouterStore() | DestinationRoute |  |
 relationship | memberOf | DestinationRoute.makeRouterStore(configuration:) | DestinationRoute |  |
 relationship | memberOf | DestinationRoute.makeRouterStore(initialState:configuration:) | DestinationRoute |  |
 relationship | memberOf | DestinationRoute.makeRouterTabHostStore(initial:badges:orphanPolicy:configuration:) | DestinationRoute |  |
+relationship | memberOf | DestinationRoute.makeRouterThreeColumnSplitHostStore(initialSidebarPath:initialContentPath:initialDetailPath:layout:sidebarDeclarationID:contentDeclarationID:detailDeclarationID:configuration:) | DestinationRoute |  |
 relationship | memberOf | EnvironmentMissingPolicy.assertAndLog | EnvironmentMissingPolicy |  |
 relationship | memberOf | EnvironmentMissingPolicy.crash | EnvironmentMissingPolicy |  |
 relationship | memberOf | EnvironmentMissingPolicy.logAndDegrade | EnvironmentMissingPolicy |  |
@@ -1270,6 +1272,7 @@ relationship | memberOf | RouterSplitHost.defaultDetailScopeID | RouterSplitHost
 relationship | memberOf | RouterSplitHost.defaultSidebarScopeID | RouterSplitHost |  |
 relationship | memberOf | RouterSplitHost.init(_:initialSidebarPath:initialPath:layout:sidebarDeclarationID:detailDeclarationID:configuration:presentations:linkHandling:sidebar:root:) | RouterSplitHost |  |
 relationship | memberOf | RouterSplitHost.init(store:layout:sidebarDeclarationID:detailDeclarationID:presentations:linkHandling:sidebar:root:) | RouterSplitHost |  |
+relationship | memberOf | RouterSplitHost.validationFailure | RouterSplitHost |  |
 relationship | memberOf | RouterSplitState.content | RouterSplitState |  |
 relationship | memberOf | RouterSplitState.detail | RouterSplitState |  |
 relationship | memberOf | RouterSplitState.init(sidebar:content:detail:visibility:preferredCompactColumn:) | RouterSplitState |  |
@@ -1451,6 +1454,7 @@ relationship | memberOf | RouterTabRoute.routerTab(for:) | RouterTabRoute |  |
 relationship | memberOf | RouterThreeColumnSplitHost.body | RouterThreeColumnSplitHost |  |
 relationship | memberOf | RouterThreeColumnSplitHost.init(_:initialSidebarPath:initialContentPath:initialDetailPath:layout:sidebarDeclarationID:contentDeclarationID:detailDeclarationID:configuration:presentations:linkHandling:sidebar:content:detail:) | RouterThreeColumnSplitHost |  |
 relationship | memberOf | RouterThreeColumnSplitHost.init(store:layout:sidebarDeclarationID:contentDeclarationID:detailDeclarationID:presentations:linkHandling:sidebar:content:detail:) | RouterThreeColumnSplitHost |  |
+relationship | memberOf | RouterThreeColumnSplitHost.validationFailure | RouterThreeColumnSplitHost |  |
 relationship | memberOf | RouterThreeColumnSplitLayout.contentScopeID | RouterThreeColumnSplitLayout |  |
 relationship | memberOf | RouterThreeColumnSplitLayout.detailScopeID | RouterThreeColumnSplitLayout |  |
 relationship | memberOf | RouterThreeColumnSplitLayout.hostRootDeclarations(for:sidebarDeclarationID:contentDeclarationID:detailDeclarationID:) | RouterThreeColumnSplitLayout |  |
@@ -2892,6 +2896,7 @@ symbol | swift.property | RouterSnapshotPreflightError.code | code | let code: R
 symbol | swift.property | RouterSnapshotPreflightError.description | description | var description: String { get } | []
 symbol | swift.property | RouterSnapshotPreflightError.details | details | let details: RouterSnapshotPreflightError.Details | []
 symbol | swift.property | RouterSplitHost.body | body | @MainActor var body: some View { get } | []
+symbol | swift.property | RouterSplitHost.validationFailure | validationFailure | @MainActor var validationFailure: RouterHostValidationFailure? { get } | []
 symbol | swift.property | RouterSplitState.content | content | var content: RouterScopeID? | []
 symbol | swift.property | RouterSplitState.detail | detail | var detail: RouterScopeID | []
 symbol | swift.property | RouterSplitState.preferredCompactColumn | preferredCompactColumn | var preferredCompactColumn: RouterSplitColumn | []
@@ -2961,6 +2966,7 @@ symbol | swift.property | RouterTabHost.validationFailure | validationFailure | 
 symbol | swift.property | RouterTabRestorationTopology.fallbackSelection | fallbackSelection | var fallbackSelection: RouterScopeID { get } | []
 symbol | swift.property | RouterTabRestorationTopology.scopeIDs | scopeIDs | let scopeIDs: [RouterScopeID] | []
 symbol | swift.property | RouterThreeColumnSplitHost.body | body | @MainActor var body: some View { get } | []
+symbol | swift.property | RouterThreeColumnSplitHost.validationFailure | validationFailure | @MainActor var validationFailure: RouterHostValidationFailure? { get } | []
 symbol | swift.property | RouterThreeColumnSplitLayout.contentScopeID | contentScopeID | let contentScopeID: RouterScopeID | []
 symbol | swift.property | RouterThreeColumnSplitLayout.detailScopeID | detailScopeID | var detailScopeID: RouterScopeID { get } | []
 symbol | swift.property | RouterThreeColumnSplitLayout.hostShape | hostShape | var hostShape: RouterHostShape { get } | []
@@ -3188,10 +3194,12 @@ symbol | swift.type.method | DeepLinkURLBuilder.makeURL(origin:pattern:parameter
 symbol | swift.type.method | DestinationRoute.destination(for:) | destination(for:) | @MainActor @ViewBuilder static func destination(for route: Self) -> Self.Destination | []
 symbol | swift.type.method | DestinationRoute.makeRouterHostStore() | makeRouterHostStore() | @MainActor static func makeRouterHostStore() -> RouterStore<Self> | []
 symbol | swift.type.method | DestinationRoute.makeRouterHostStore(configuration:) | makeRouterHostStore(configuration:) | @MainActor static func makeRouterHostStore(configuration: RouterStoreConfiguration<Self>) throws -> RouterStore<Self> | []
+symbol | swift.type.method | DestinationRoute.makeRouterSplitHostStore(initialSidebarPath:initialPath:layout:sidebarDeclarationID:detailDeclarationID:configuration:) | makeRouterSplitHostStore(initialSidebarPath:initialPath:layout:sidebarDeclarationID:detailDeclarationID:configuration:) | @MainActor static func makeRouterSplitHostStore(initialSidebarPath: [Self] = [], initialPath: [Self] = [], layout: RouterTwoColumnSplitLayout = .standard, sidebarDeclarationID: String, detailDeclarationID: String, configuration: RouterStoreConfiguration<Self> = .init()) throws -> RouterStore<Self> | []
 symbol | swift.type.method | DestinationRoute.makeRouterStore() | makeRouterStore() | @MainActor static func makeRouterStore() -> RouterStore<Self> | []
 symbol | swift.type.method | DestinationRoute.makeRouterStore(configuration:) | makeRouterStore(configuration:) | @MainActor static func makeRouterStore(configuration: RouterStoreConfiguration<Self>) throws -> RouterStore<Self> | []
 symbol | swift.type.method | DestinationRoute.makeRouterStore(initialState:configuration:) | makeRouterStore(initialState:configuration:) | @MainActor static func makeRouterStore(initialState: RouterState<Self>, configuration: RouterStoreConfiguration<Self> = .init()) throws -> RouterStore<Self> | []
 symbol | swift.type.method | DestinationRoute.makeRouterTabHostStore(initial:badges:orphanPolicy:configuration:) | makeRouterTabHostStore(initial:badges:orphanPolicy:configuration:) | @MainActor static func makeRouterTabHostStore(initial: Self.Tab? = nil, badges: [Self.Tab : Int] = [:], orphanPolicy: RouterHostOrphanPolicy = .reject, configuration: RouterStoreConfiguration<Self> = .init()) throws -> RouterStore<Self> | []
+symbol | swift.type.method | DestinationRoute.makeRouterThreeColumnSplitHostStore(initialSidebarPath:initialContentPath:initialDetailPath:layout:sidebarDeclarationID:contentDeclarationID:detailDeclarationID:configuration:) | makeRouterThreeColumnSplitHostStore(initialSidebarPath:initialContentPath:initialDetailPath:layout:sidebarDeclarationID:contentDeclarationID:detailDeclarationID:configuration:) | @MainActor static func makeRouterThreeColumnSplitHostStore(initialSidebarPath: [Self] = [], initialContentPath: [Self] = [], initialDetailPath: [Self] = [], layout: RouterThreeColumnSplitLayout = .standard, sidebarDeclarationID: String, contentDeclarationID: String, detailDeclarationID: String, configuration: RouterStoreConfiguration<Self> = .init()) throws -> RouterStore<Self> | []
 symbol | swift.type.method | Double.parseDeepLinkParameter(_:) | parseDeepLinkParameter(_:) | static func parseDeepLinkParameter(_ value: String) -> Double? | []
 symbol | swift.type.method | Float.parseDeepLinkParameter(_:) | parseDeepLinkParameter(_:) | static func parseDeepLinkParameter(_ value: String) -> Float? | []
 symbol | swift.type.method | Int.parseDeepLinkParameter(_:) | parseDeepLinkParameter(_:) | static func parseDeepLinkParameter(_ value: String) -> Int? | []
