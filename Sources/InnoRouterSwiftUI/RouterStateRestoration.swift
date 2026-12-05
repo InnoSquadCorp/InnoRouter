@@ -83,6 +83,8 @@ public final class RouterRestorationDriver<R: Route> {
     package var saveGeneration: UInt64 = 0
     @ObservationIgnored
     package var storageEpoch: UInt64 = 0
+    /// Accepted removals whose storage call has not returned yet.
+    @ObservationIgnored var removalsInProgress = 0
     @ObservationIgnored
     package var statusGeneration: UInt64 = 0
 
@@ -295,85 +297,32 @@ extension RouterRestorationDriver {
         authorization: RouterRequestPrecondition<R>?
     ) async throws -> RouterRestorationActivationLease<R> {
         try ensureCurrentActivation(generation, taskID: taskID)
+        // A removal accepted from here on discards what this load returns. So
+        // does one that has not reached storage yet: the load may run first.
+        let snapshotEpoch = removalsInProgress == 0 ? storageEpoch : nil
         do {
             let loaded = try await loadInitialSnapshot()
             try ensureCurrentActivation(generation, taskID: taskID)
-            guard let loaded else {
-                publishStatus(.active, ownedBy: statusOwner)
-                initialRestorePhase = .completed
-                automaticSaveIsEnabled = true
-                let result = RouterRestorationDriverActivation<R>.noSnapshot
-                lastActivation = result
-                lastPartialRestoration = nil
-                return .init(result: result, generation: generation)
+            guard let loaded, storageEpoch == snapshotEpoch else {
+                return finishWithoutSnapshot(generation: generation, statusOwner: statusOwner)
             }
-            let transitionID = reservedLane ?? store.reserveTransitionID()
-            activeRestoreTransitionID = transitionID
-            activeRestoreRequestRootID = transitionID
-            defer {
-                if activeRestoreTransitionID == transitionID {
-                    activeRestoreTransitionID = nil
-                }
-            }
-            let precondition: RouterRequestPrecondition<R> = { [weak self] state in
-                if let rejection = authorization?(state) { return rejection }
-                guard let self,
-                      self.activationGeneration == generation,
-                      self.observationID != nil else {
-                    return .cancelled
-                }
-                return nil
-            }
-            let outcome: RouterRestorationOutcome<R>
-            if let partialConfiguration, case .data(let data) = loaded {
-                let decoded = try await codecExecutor.decode(data)
-                let partial = try await store.restorePartially(
-                    decoded: decoded,
-                    validator: partialConfiguration.validator,
-                    tabTopology: tabTopology,
-                    validationTimeout: partialConfiguration.validationTimeout,
+            do {
+                return try await restoreInitialSnapshot(
+                    loaded,
+                    epoch: snapshotEpoch,
+                    taskID: taskID,
+                    generation: generation,
+                    statusOwner: statusOwner,
                     expectedRevision: expectedRevision,
-                    transitionID: transitionID,
-                    requestRootID: transitionID,
-                    executionPrecondition: precondition
+                    reservedLane: reservedLane,
+                    authorization: authorization
                 )
-                outcome = RouterRestorationOutcome(
-                    decoding: .restored(decoded),
-                    transition: partial.transition
-                )
+            } catch let error where !(error is CancellationError) && storageEpoch != snapshotEpoch {
+                // The snapshot this failure is about was discarded by a removal.
                 try ensureCurrentActivation(generation, taskID: taskID)
-                lastPartialRestoration = partial
-            } else {
-                outcome = try await store.restore(
-                    decoding: try await decoding(of: loaded),
-                    expectedRevision: expectedRevision,
-                    transitionID: transitionID,
-                    requestRootID: transitionID,
-                    tabTopology: tabTopology,
-                    executionPrecondition: precondition
-                )
+                clearActiveRestoreRequest()
+                return finishWithoutSnapshot(generation: generation, statusOwner: statusOwner)
             }
-            if case .deferred(_, _, _, let deferral) = outcome.transition {
-                activeRestoreDeferralID = deferral.id
-            } else {
-                clearActiveRestoreRequest(transitionID)
-            }
-            try ensureCurrentActivation(generation, taskID: taskID)
-            publishStatus(.active, ownedBy: statusOwner)
-            initialRestorePhase = .completed
-            switch outcome.transition {
-            case .applied, .unchanged:
-                automaticSaveIsEnabled = true
-            case .deferred, .rejected:
-                break
-            }
-            let result = RouterRestorationDriverActivation.restored(outcome)
-            lastActivation = result
-            if partialConfiguration != nil,
-               case .unchanged = outcome.transition {
-                scheduleSave()
-            }
-            return .init(result: result, generation: generation)
         } catch is CancellationError {
             guard activationGeneration == generation,
                   activationTaskID == taskID else {
@@ -399,6 +348,116 @@ extension RouterRestorationDriver {
             publishStatus(.failed(String(describing: error)), ownedBy: statusOwner)
             throw error
         }
+    }
+
+    /// Restores the snapshot that the initial load returned, unless a removal
+    /// accepted since `snapshotEpoch` discards it first.
+    ///
+    /// The epoch is checked before each request stage, and the execution
+    /// precondition rejects a request that is already under way, including a
+    /// deferred request resumed after the activation returned.
+    private func restoreInitialSnapshot(
+        _ loaded: RouterInitialSnapshot<R>,
+        epoch snapshotEpoch: UInt64?,
+        taskID: UUID,
+        generation: UInt64,
+        statusOwner: UInt64,
+        expectedRevision: UInt64,
+        reservedLane: RouterTransitionID?,
+        authorization: RouterRequestPrecondition<R>?
+    ) async throws -> RouterRestorationActivationLease<R> {
+        let transitionID = reservedLane ?? store.reserveTransitionID()
+        activeRestoreTransitionID = transitionID
+        activeRestoreRequestRootID = transitionID
+        defer {
+            if activeRestoreTransitionID == transitionID {
+                activeRestoreTransitionID = nil
+            }
+        }
+        let precondition: RouterRequestPrecondition<R> = { [weak self] state in
+            if let rejection = authorization?(state) { return rejection }
+            guard let self,
+                  self.activationGeneration == generation,
+                  self.observationID != nil,
+                  self.storageEpoch == snapshotEpoch else {
+                return .cancelled
+            }
+            return nil
+        }
+        let outcome: RouterRestorationOutcome<R>
+        var partialOutcome: RouterPartialRestorationOutcome<R>?
+        if let partialConfiguration, case .data(let data) = loaded {
+            let decoded = try await codecExecutor.decode(data)
+            guard storageEpoch == snapshotEpoch else { throw RouterInitialSnapshotDiscarded() }
+            let partial = try await store.restorePartially(
+                decoded: decoded,
+                validator: partialConfiguration.validator,
+                tabTopology: tabTopology,
+                validationTimeout: partialConfiguration.validationTimeout,
+                expectedRevision: expectedRevision,
+                transitionID: transitionID,
+                requestRootID: transitionID,
+                executionPrecondition: precondition
+            )
+            outcome = RouterRestorationOutcome(
+                decoding: .restored(decoded),
+                transition: partial.transition
+            )
+            try ensureCurrentActivation(generation, taskID: taskID)
+            partialOutcome = partial
+        } else {
+            let snapshot = try await decoding(of: loaded)
+            guard storageEpoch == snapshotEpoch else { throw RouterInitialSnapshotDiscarded() }
+            outcome = try await store.restore(
+                decoding: snapshot,
+                expectedRevision: expectedRevision,
+                transitionID: transitionID,
+                requestRootID: transitionID,
+                tabTopology: tabTopology,
+                executionPrecondition: precondition
+            )
+        }
+        if case .deferred(_, _, _, let deferral) = outcome.transition {
+            activeRestoreDeferralID = deferral.id
+        } else {
+            clearActiveRestoreRequest(transitionID)
+        }
+        try ensureCurrentActivation(generation, taskID: taskID)
+        switch outcome.transition {
+        case .applied, .unchanged:
+            automaticSaveIsEnabled = true
+        case .rejected where storageEpoch != snapshotEpoch:
+            // The removal failed the precondition. The Store checks it after
+            // every policy decision too, so a removal never meets a deferral.
+            return finishWithoutSnapshot(generation: generation, statusOwner: statusOwner)
+        case .deferred, .rejected:
+            break
+        }
+        publishStatus(.active, ownedBy: statusOwner)
+        initialRestorePhase = .completed
+        if let partialOutcome { lastPartialRestoration = partialOutcome }
+        let result = RouterRestorationDriverActivation.restored(outcome)
+        lastActivation = result
+        if partialConfiguration != nil,
+           case .unchanged = outcome.transition {
+            scheduleSave()
+        }
+        return .init(result: result, generation: generation)
+    }
+
+    /// Ends the initial restore with nothing to apply: storage had no
+    /// snapshot, or a removal accepted meanwhile discarded it.
+    private func finishWithoutSnapshot(
+        generation: UInt64,
+        statusOwner: UInt64
+    ) -> RouterRestorationActivationLease<R> {
+        publishStatus(.active, ownedBy: statusOwner)
+        initialRestorePhase = .completed
+        automaticSaveIsEnabled = true
+        let result = RouterRestorationDriverActivation<R>.noSnapshot
+        lastActivation = result
+        lastPartialRestoration = nil
+        return .init(result: result, generation: generation)
     }
 
     /// Loads the initial snapshot, answering a typed storage rejection with

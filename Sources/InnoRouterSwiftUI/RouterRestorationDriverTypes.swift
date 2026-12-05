@@ -20,6 +20,10 @@ enum RouterInitialSnapshot<R: Route> {
     case recovered(RouterSnapshotDecodingResult<R>)
 }
 
+/// Stops an initial restore whose snapshot a removal accepted meanwhile has
+/// discarded. The activation answers it with `.noSnapshot`.
+struct RouterInitialSnapshotDiscarded: Error {}
+
 /// Observable lifecycle of an opt-in restoration driver.
 public enum RouterRestorationDriverStatus: Sendable, Hashable {
     case inactive
@@ -81,11 +85,11 @@ public struct RouterRestorationPrecedence: Sendable, Hashable {
     ///
     /// When activation ends before the restore request runs, nothing replaced
     /// the scopes and the queued requests run on the current state. That
-    /// happens when the storage has no snapshot, when the driver stops or its
-    /// last attachment detaches, and when activation fails: the load or
-    /// decoding fails without a fallback from the driver's `recovery`, the
-    /// snapshot cannot be reconciled with the tab topology, or a
-    /// partial-restoration validator fails or exceeds its
+    /// happens when the storage has no snapshot or a removal discards it, when
+    /// the driver stops or its last attachment detaches, and when activation
+    /// fails: the load or decoding fails without a fallback from the driver's
+    /// `recovery`, the snapshot cannot be reconciled with the tab topology,
+    /// or a partial-restoration validator fails or exceeds its
     /// `validationTimeout`. A fallback state that `recovery` returns is
     /// applied like a restored snapshot. After an applied or unchanged
     /// restore, the queued requests run under the ordinary rules:

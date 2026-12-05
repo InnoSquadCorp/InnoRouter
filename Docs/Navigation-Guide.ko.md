@@ -141,8 +141,9 @@ deep link 처리·scene lifecycle이 만든 요청은 store에 도달한 뒤부�
   실행 직후의 link는 session을 지우는 대신 거절된 요청으로 끝납니다. store에 직접 보낸 요청은
   scope에 묶이지 않으므로 복원 뒤에 실행되어 복원된 상태를 바꾸거나 대체할 수 있습니다. 기본 plan이
   상태 전체를 대체하는 `handle(_:using:)`의 link 처리도 여기에 해당합니다.
-- **복원 요청이 실행되기 전에 activation이 끝난 경우.** snapshot이 없거나, driver가
-  중단되었거나 마지막 attachment가 분리되었거나, activation이 실패한 경우입니다. activation은
+- **복원 요청이 실행되기 전에 activation이 끝난 경우.** snapshot이 없거나 removal이 snapshot을
+  버렸거나, driver가 중단되었거나 마지막 attachment가 분리되었거나, activation이 실패한
+  경우입니다. activation은
   load나 디코딩이 실패했는데 driver의 `recovery`가 대체 상태를 주지 않거나, snapshot을 tab
   topology에 맞출 수 없거나, 부분 복원 검증기가 실패하거나 `validationTimeout`을 넘기면
   실패합니다. scope가 대체되지 않았으므로 대기하던 요청은 현재 상태에서 실행됩니다.
@@ -161,6 +162,15 @@ deep link 처리·scene lifecycle이 만든 요청은 store에 도달한 뒤부�
 반환합니다. 이 호출은 activation을 시작하지도, driver를 계속 실행되게 붙잡지도 않습니다.
 driver가 멈추거나 마지막 host가 분리되면 대기는 `CancellationError`로 끝납니다. activation이
 기다리는 policy, authorization 검사, 부분 복원 validator 안에서는 await하지 마세요.
+
+`removeSnapshot()`은 router 상태를 바꾸지 않고 저장된 snapshot을 지웁니다. 초기 복원이 commit하기
+전에 수락된 removal은 그 복원이 읽어 온 snapshot도 버립니다. load가 이미 snapshot을 읽은 뒤라도
+마찬가지입니다. 이때 activation은 `.noSnapshot`으로 끝나고 router 상태는 그대로이며, 지운 snapshot을
+다시 쓰는 저장도 없습니다. 이미 실행 중이거나 defer된 복원 요청은 `.cancelled`로 거절됩니다. 버린
+snapshot의 디코딩, tab topology 맞춤, 검증 실패는 더 이상 activation을 실패시키지 않지만 load
+실패는 여전히 실패시킵니다. 복원이 commit된 뒤에 수락된 removal은 복원된 navigation을 그대로 두고,
+driver는 이후 commit을 계속 저장합니다. 로그아웃처럼 navigation이 남으면 안 될 때는 navigation
+상태도 함께 교체하세요.
 
 중단된 worker와 caller 소유권은 이후 activation을 변경할 수 없습니다. cloud sync는
 계속 앱이 선택하는 별도 책임입니다.

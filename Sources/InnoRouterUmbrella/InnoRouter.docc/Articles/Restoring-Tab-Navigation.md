@@ -164,7 +164,8 @@ waiting request a view made, including a host's deep-link handling and a
 native binding write, was made for a scope the restore replaced and is
 rejected as an expired scope, while a waiting request sent to the Store itself
 runs after the restore and can change it. When activation ends before the restore runs (there is no
-snapshot, the driver stops or its last attachment detaches, or activation fails
+snapshot or a removal discarded it, the driver stops or its last attachment
+detaches, or activation fails
 because the load or decoding fails without a recovery fallback, the snapshot
 cannot be reconciled with the tab topology, or a validator fails or exceeds its
 timeout), nothing replaced the scopes and the waiting requests run on the
@@ -175,6 +176,14 @@ budget), the hold ends with it, and the waiting requests run on the state
 before the snapshot. Navigation is closed for the whole load, decoding, and
 validation, so keep storage bounded and give a validator a
 `validationTimeout`.
+
+From 7.1.0, `removeSnapshot()` called before the initial restore commits also
+discards the snapshot that restore loaded, even one the load had already read:
+the activation finishes as `.noSnapshot` and nothing writes the snapshot back.
+A restore request that is already running or deferred is rejected as
+`.cancelled`. A removal after the restore committed leaves the restored
+navigation in place and the driver keeps saving it, so also replace the
+navigation when it must not survive, for example on sign-out.
 
 The example uses the driver's partial-validation initializer. Decode,
 migration, and validation failures remain visible without silently discarding

@@ -184,13 +184,14 @@ What the waiting requests do depends on how the hold ends:
   state, including link handling through `handle(_:using:)`, whose default
   plan replaces the whole state.
 - **Activation ends before the restore request runs.** That happens when there
-  is no snapshot, when the driver stops or its last attachment detaches, and
-  when activation fails: the load or decoding fails and the driver's `recovery`
-  supplies no fallback, the snapshot cannot be reconciled with the tab
-  topology, or a partial-restoration validator fails or exceeds its
-  `validationTimeout`. Nothing replaced the scopes, so the waiting requests run
-  on the current state. A fallback state that `recovery` returns is applied
-  like a restored snapshot, so the first case applies instead.
+  is no snapshot or a removal discarded it, when the driver stops or its last
+  attachment detaches, and when activation fails: the load or decoding fails
+  and the driver's `recovery` supplies no fallback, the snapshot cannot be
+  reconciled with the tab topology, or a partial-restoration validator fails
+  or exceeds its `validationTimeout`. Nothing replaced the scopes, so the
+  waiting requests run on the current state. A fallback state that `recovery`
+  returns is applied like a restored snapshot, so the first case applies
+  instead.
 - **The restoration transition is deferred or rejected**, by a policy or
   authorization, or by the store itself when it cannot apply the restored
   state, for example because the state breaks the host contract or exceeds the
@@ -208,6 +209,18 @@ and keeps nothing running: when the driver stops or its last host detaches,
 the wait ends with `CancellationError`. Do not await it from a policy, an
 authorization check, or a partial-restoration validator, because the
 activation waits for those.
+
+`removeSnapshot()` deletes the stored snapshot without changing router state.
+A removal accepted before the initial restore commits also discards the
+snapshot that restore loaded, even when the load had already read it: the
+activation finishes as `.noSnapshot`, router state stays as it was, and
+nothing writes the snapshot back. A restore request that is already running or
+deferred is rejected as `.cancelled`. A failure to decode, reconcile, or
+validate the discarded snapshot no longer fails the activation; a failed load
+still does. A removal accepted after the restore committed leaves the restored
+navigation in place, and the driver keeps saving later commits, so also
+replace the navigation state when it must not survive, for example on
+sign-out.
 
 Stopping a driver invalidates queued workers and caller ownership; a later
 activation cannot be modified by their delayed completion.
