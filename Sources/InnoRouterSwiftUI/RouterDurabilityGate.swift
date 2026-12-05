@@ -112,9 +112,9 @@ package final class RouterDurabilityGate: Sendable {
 
     /// Waits for this reservation's turn to touch storage.
     ///
-    /// Returns `false` when a later remove invalidated the reservation, in
-    /// which case the caller must not write. The caller releases the slot with
-    /// ``finish(_:)`` either way.
+    /// Returns `false` when a later remove or ``invalidateSupersedableSaves()``
+    /// revoked the reservation, in which case the caller must not write. The
+    /// caller releases the slot with ``finish(_:)`` either way.
     package func waitForTurn(_ ticket: UInt64) async -> Bool {
         await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
             let immediate: Bool? = state.withLock { state in

@@ -242,6 +242,16 @@ Security). Behavior changes are marked in bold.
   compact column, for the same reason: they did not read the
   `reconciliationRevision`, so `NavigationSplitView` could keep the rejected
   columns. `RouterSplitHost` and `RouterThreeColumnSplitHost` already read it.
+- `RouterRestorationDriver.status` no longer reads `.saving` while nothing is
+  writing. When a newer commit superseded an automatic save that was waiting
+  for an earlier save or removal to finish, the superseded save returned
+  without publishing a status. `.saving` then remained until the newer
+  commit's own save started after its debounce. If the initial activation
+  failed in the meantime, which stops observation and cancels that save, it
+  remained until the next activation, save, removal, or stop. The superseded
+  save now publishes `.active`, or `.inactive` once observation has stopped,
+  as a save superseded before it queued already did. A removal accepted after
+  the save still owns the status. This dates from 6.1.
 
 ### Maintenance
 
