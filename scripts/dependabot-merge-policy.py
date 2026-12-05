@@ -401,8 +401,9 @@ def post_merge(api, enabled=False):
 
 
 def targets(api, event_name, event):
-    if event_name == "pull_request_target":
-        return [event["pull_request"]["number"]], None
+    # pull_request_target is not a trigger: GitHub blocks it on public
+    # repositories by default, and its startup_failure suite held the Ready
+    # check. CI and notice runs name the PR; other events re-read open PRs.
     if event_name == "workflow_run":
         alert = event["workflow_run"]
         live = api.get(route(f"actions/runs/{alert['id']}"))
