@@ -3,6 +3,7 @@ import importlib.util
 import json
 import re
 from pathlib import Path
+import subprocess
 import sys
 import unittest
 from unittest import mock
@@ -15,6 +16,12 @@ policy=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(policy)
 REPO=policy.REPOSITORY
 HEAD,BASE,MERGE='a'*40,'b'*40,'c'*40
+
+
+def workflow(name):
+    # Ruby's YAML 1.1 loader reads a workflow's `on` key as true.
+    return json.loads(subprocess.check_output(['ruby','-ryaml','-rjson','-e',
+        'puts YAML.safe_load(File.read(ARGV[0])).to_json',str(ROOT/'.github/workflows'/name)],text=True))
 
 
 class API:
@@ -61,6 +68,7 @@ class API:
                                 'details_url':f'https://github.com/{REPO}/actions/runs/{run_id}/job/{job_id}'})
 
     def add_coordinator(self):
+        # Heads created before pull_request_target was removed carry this run.
         run_id=500
         self.add_run('dependabot-auto-merge.yml',{'inspect':'Resolve authoritative API targets',
                      'bot-ready (55)':'Gate native auto-merge on exact current CI proof',
@@ -649,6 +657,82 @@ class DependabotTests(unittest.TestCase):
     def test_wrong_base_edit_cancels_verified_bot_request(self):
         api=API();api.pr['base']['ref']='develop';api.pr['auto_merge']={'enabled_at':'now'}
         self.assertIn('wrong base',policy.coordinate(api,55,True));self.assertIsNone(api.pr['auto_merge'])
+
+    def test_trusted_wake_ups_cover_every_pr_action_without_pull_request_target(self):
+        # GitHub blocks pull_request_target on public repositories by default.
+        # A blocked run's startup_failure suite held the API-created Ready
+        # check, and those PRs stayed blocked with every required check green.
+        coordinator,ci,notice=(workflow(n) for n in ('dependabot-auto-merge.yml','ci.yml','dependabot-review-notice.yml'))
+        triggers=coordinator['true']
+        self.assertEqual(set(triggers),{'workflow_run','push','schedule','workflow_dispatch'})
+        self.assertEqual(triggers['workflow_run'],{'workflows':[ci['name'],notice['name']],
+                                                   'types':['requested','in_progress','completed']})
+        self.assertEqual(triggers['push'],{'branches':['main']})
+        self.assertEqual([c['cron'].split()[1:] for c in triggers['schedule']],[['*']*4])
+        # Every PR action the removed trigger handled still starts a run that
+        # wakes the coordinator. closed needs none: a human merge pushes to
+        # main, and a bot merge's own events are token-suppressed, so the
+        # post-merge poll and the hourly schedule reconcile it.
+        woken=set(ci['true']['pull_request']['types'])|set(notice['true']['pull_request']['types'])
+        self.assertLessEqual({'opened','synchronize','reopened','edited','labeled','unlabeled',
+                              'ready_for_review','converted_to_draft'},woken)
+        for definition in (ci,notice):self.assertNotIn('pull_request_target',definition['true'])
+        # The notice stays a PR-context wake-up without a token, secrets or code.
+        self.assertEqual(notice['permissions'],{})
+        self.assertEqual(list(notice['jobs']),['notice'])
+        self.assertNotIn('permissions',notice['jobs']['notice'])
+        self.assertEqual([set(step) for step in notice['jobs']['notice']['steps']],[{'name','run'}])
+        source=(ROOT/'.github/workflows/dependabot-review-notice.yml').read_text()
+        for forbidden in ('uses:','secrets.','github.token','GITHUB_TOKEN','${{'):self.assertNotIn(forbidden,source)
+        from test_ci_event_routing import condition,evaluate
+        expression=condition((ROOT/'.github/workflows/dependabot-auto-merge.yml').read_text(),'inspect')
+        for event in ('pull_request','pull_request_review','pull_request_review_comment'):
+            self.assertTrue(evaluate(expression,{'github.event_name':'workflow_run','github.event.workflow_run.path':policy.NOTICE_PATH,
+                                                 'github.event.workflow_run.event':event,'github.repository':REPO,'github.ref':'refs/heads/main',
+                                                 'github.workflow_ref':REPO+'/.github/workflows/dependabot-auto-merge.yml@refs/heads/main'}))
+
+    def notice_run(self,api,event,run_id=700,**changes):
+        api.runs[run_id]={'id':run_id,'run_attempt':1,'path':policy.NOTICE_PATH,'event':event,'head_sha':HEAD,
+                          'repository':{'id':123,'full_name':REPO},'pull_requests':[{'number':55}],**changes}
+        return {'workflow_run':{'id':run_id,'path':policy.NOTICE_PATH}}
+
+    def test_targets_name_a_pr_only_from_trusted_run_metadata(self):
+        api=API()
+        # A pull_request_target payload is never trusted for a PR number.
+        with self.assertRaisesRegex(policy.Rejected,'unsupported coordinator event'):
+            policy.targets(api,'pull_request_target',{'pull_request':{'number':55}})
+        self.assertEqual(api.get_count,0)
+        alert={'id':100,'run_attempt':1,'path':policy.CI_PATH}
+        self.assertEqual(policy.targets(api,'workflow_run',{'workflow_run':alert}),([55],alert))
+        for event in ('pull_request','pull_request_review','pull_request_review_comment'):
+            self.assertEqual(policy.targets(api,'workflow_run',self.notice_run(api,event)),([55],None))
+        api.runs[100]['event']='push'
+        self.assertEqual(policy.targets(api,'workflow_run',{'workflow_run':alert}),([],None))
+        for event in ('pull_request_target','workflow_dispatch'):
+            with self.subTest(event=event),self.assertRaisesRegex(policy.Rejected,'wrong notification event'):
+                policy.targets(api,'workflow_run',self.notice_run(api,event))
+        for changes in ({'path':'.github/workflows/other.yml'},{'repository':{'id':9,'full_name':'other/repo'}},
+                        {'pull_requests':[]},{'pull_requests':[{'number':55},{'number':56}]}):
+            with self.subTest(changes=changes),self.assertRaises(policy.Rejected):
+                policy.targets(api,'workflow_run',self.notice_run(api,'pull_request',**changes))
+        # Push, the schedule and dispatch re-read every open PR against main,
+        # drafts and forks included; fork runs list no PR to wake from.
+        reads=[];original=api.pages
+        def pages(path,key=None):
+            reads.append(api.suffix(path));return original(path,key)
+        with mock.patch.object(api,'pages',side_effect=pages):
+            for event_name in ('schedule','push','workflow_dispatch'):
+                self.assertEqual(policy.targets(api,event_name,{}),([55],None))
+        self.assertEqual(reads,['pulls?state=open&base=main']*3)
+
+    def test_draft_toggle_wake_up_cancels_then_rearms_verified_bot(self):
+        api=API();api.pr.update(draft=True,auto_merge={'enabled_at':'earlier'})
+        self.assertIn('draft PR',policy.coordinate(api,55,True))
+        self.assertIsNone(api.pr['auto_merge']);self.assertEqual(api.checks[-1]['conclusion'],'failure')
+        api.pr['draft']=False
+        self.assertIn('armed',policy.coordinate(api,55,True))
+        self.assertEqual(api.checks[-1]['conclusion'],'success')
+        self.assertEqual(len([c for c in api.checks if c.get('name')==policy.READY]),1)
 
 
 if __name__=='__main__':unittest.main()

@@ -208,6 +208,21 @@ and successful inspection, including the post-merge `always()` job. The CLI
 rechecks the same trusted context before mutations. Non-main/stale branch
 dispatch and failed/skipped inspection are rejected by actual condition tests.
 
+The coordinator has no `pull_request_target` trigger. Since 2026-12-02 GitHub
+blocks that event on public repositories unless an Actions policy allows it,
+and each blocked run still leaves a check suite that ends `startup_failure`.
+GitHub files the API-created Ready check under the head's oldest Actions
+suite. PRs whose Ready check sat in such a suite stayed blocked with every
+required check green, first seen on PR #86. Wake-ups therefore come only from
+trusted default-branch events. `workflow_run` covers CI's `pull_request` runs
+(opened, synchronize, reopened, edited, labeled, unlabeled) and the
+permissionless notice workflow (reviews, review comments, ready for review and
+convert to draft). `push` to main, the hourly schedule and manual dispatch
+re-read every open PR against main. They cover fork PRs, whose runs list no
+PR, and bot merges whose own events the job token suppresses. The Ready check
+now lands in a native validation workflow's suite, where the validators
+already separate it.
+
 The permission boundary is explicit: inspection uses contents/actions/checks/PR
 read; the human eligibility check adds checks write only; bot coordination uses
 contents/checks/PR write and actions read; a separate post-merge job uses actions
@@ -236,6 +251,7 @@ coordinator workflow ID/path, same-repository PR-target event, PR/head linkage,
 run/attempt, Actions app, check suite, job/check URL and exact job name. An
 unexpanded matrix must be an empty terminal skip. Other failed, skipped or
 pending checks continue to block; display names alone never grant an exception.
+Only heads created before the PR-target trigger was removed carry these jobs.
 
 The API can redact `bypass_actors` for a token without Administration write.
 Missing data is not an empty-list audit. Activation requires an owner audit of

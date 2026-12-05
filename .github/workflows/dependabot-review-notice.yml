@@ -5,6 +5,9 @@ on:
     types: [submitted, dismissed, edited]
   pull_request_review_comment:
     types: [created, deleted, edited]
+  # Draft toggles start no CI run, so this notice wakes the coordinator.
+  pull_request:
+    types: [ready_for_review, converted_to_draft]
 
 # A PR-context wake-up has no token permissions, secrets, checkout, artifacts,
 # cache or dependencies. The default-branch workflow_run consumer re-reads APIs.
@@ -16,4 +19,4 @@ jobs:
     timeout-minutes: 1
     steps:
       - name: Notify trusted metadata reconciliation
-        run: echo 'Review metadata changed; trusted coordinator will re-query GitHub.'
+        run: echo 'Review or draft metadata changed; trusted coordinator will re-query GitHub.'

@@ -1,8 +1,10 @@
 name: Dependabot auto-merge
 
+# No pull_request_target: GitHub blocks it on public repositories by default,
+# and the blocked run's startup_failure suite held the API-created Ready check.
+# CI's pull_request runs and the notice workflow wake this trusted coordinator;
+# push and the hourly schedule reconcile every open PR against main.
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, edited, labeled, unlabeled, ready_for_review, converted_to_draft, closed]
   workflow_run:
     workflows: [CI, Dependabot Review Notice]
     types: [requested, in_progress, completed]
