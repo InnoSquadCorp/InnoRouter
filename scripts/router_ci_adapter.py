@@ -112,7 +112,10 @@ def validation_runs(api, runs, workflow_id, repository_id, number, head, source,
 
 
 def coordinator_transport(api, check, job, run, repository, repo, pr, require):
-    """Exclude only API-bound trusted coordinator transport, never CI by name."""
+    """Exclude only API-bound trusted coordinator transport, never CI by name.
+
+    The coordinator no longer has a pull_request_target trigger, so only PR
+    heads created before that trigger was removed still carry these runs."""
     path='.github/workflows/dependabot-auto-merge.yml'
     if run.get('path','').split('@')[0] != path:
         return False
