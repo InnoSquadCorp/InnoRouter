@@ -212,15 +212,20 @@ activation waits for those.
 
 `removeSnapshot()` deletes the stored snapshot without changing router state.
 A removal accepted before the initial restore commits also discards the
-snapshot that restore loaded, even when the load had already read it: the
-activation finishes as `.noSnapshot`, router state stays as it was, and
-nothing writes the snapshot back. A restore request that is already running or
-deferred is rejected as `.cancelled`. A failure to decode, reconcile, or
-validate the discarded snapshot no longer fails the activation; a failed load
-still does. A removal accepted after the restore committed leaves the restored
-navigation in place, and the driver keeps saving later commits, so also
-replace the navigation state when it must not survive, for example on
-sign-out.
+snapshot that restore loaded, even when the load had already read it: router
+state stays as it was, and nothing writes the snapshot back. While the
+activation is still in progress, the removal makes it finish as `.noSnapshot`,
+and a restore request that is already running is rejected as `.cancelled`. A
+failure to decode, reconcile, or validate the discarded snapshot no longer
+fails the activation; a failed load still does. When a policy deferred the
+restore before the removal, `activate()` has already returned `.restored` with
+a `.deferred` transition, and `lastActivation` keeps that result. The deferred
+request is rejected as `.cancelled` when it resumes, so read that outcome from
+`RouterEvent` observers such as `configuration.onEvent` or from the result of
+`resolveDeferred(_:with:resumeStrategy:)`. A removal accepted after the
+restore committed leaves the restored navigation in place, and the driver
+keeps saving later commits, so also replace the navigation state when it must
+not survive, for example on sign-out.
 
 Stopping a driver invalidates queued workers and caller ownership; a later
 activation cannot be modified by their delayed completion.

@@ -178,10 +178,14 @@ validation, so keep storage bounded and give a validator a
 `validationTimeout`.
 
 From 7.1.0, `removeSnapshot()` called before the initial restore commits also
-discards the snapshot that restore loaded, even one the load had already read:
-the activation finishes as `.noSnapshot` and nothing writes the snapshot back.
-A restore request that is already running or deferred is rejected as
-`.cancelled`. A removal after the restore committed leaves the restored
+discards the snapshot that restore loaded, even one the load had already read,
+and nothing writes the snapshot back. While the activation is still in
+progress, the removal makes it finish as `.noSnapshot`, and a restore request
+that is already running is rejected as `.cancelled`. When a policy deferred
+the restore before the removal, `lastActivation` keeps the `.restored` result
+with its `.deferred` transition, and the deferred request is rejected as
+`.cancelled` when it resumes; observe that terminal outcome, not
+`lastActivation`. A removal after the restore committed leaves the restored
 navigation in place and the driver keeps saving it, so also replace the
 navigation when it must not survive, for example on sign-out.
 
