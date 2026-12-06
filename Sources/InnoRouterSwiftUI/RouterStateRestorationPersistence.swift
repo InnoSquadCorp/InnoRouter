@@ -124,8 +124,14 @@ extension RouterRestorationDriver {
                 return
             }
             publishStatus(.saving, ownedBy: statusOwner)
-            // A later removal owns status and forbids resurrecting its bytes.
-            guard await durability.waitForTurn(ticket) else { return }
+            // A later removal revokes this save so its bytes cannot come back,
+            // and a newer commit revokes an automatic save while it waits. The
+            // removal owns status already, but the commit's own save takes it
+            // only after its debounce, so do not leave `.saving` behind.
+            guard await durability.waitForTurn(ticket) else {
+                publishStatus(observationStatus, ownedBy: statusOwner)
+                return
+            }
             guard storageEpoch == expectedStorageEpoch,
                   !discardIfSuperseded || saveGeneration == generation else {
                 publishStatus(observationStatus, ownedBy: statusOwner)
