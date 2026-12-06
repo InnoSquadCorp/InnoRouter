@@ -226,6 +226,21 @@ Security). Behavior changes are marked in bold.
   next render, the link was dropped with only a debug log. It now ends as an
   expired-scope rejection that `RouterEvent` observers see, unless another
   host can apply it.
+- **A snapshot removal accepted before the initial restore commits discards
+  the snapshot that restore loaded.** `RouterRestorationDriver.removeSnapshot()`
+  did not stop an initial restore in progress. When the load had read the
+  snapshot before the removal reached storage, the restore still applied it
+  after the removal was accepted, and with automatic saving the restore's
+  commit wrote the removed snapshot back. An app that removed the snapshot at
+  launch, for example on sign-out, could get the removed navigation back in
+  memory and on disk. The activation now finishes as `.noSnapshot` and leaves
+  router state unchanged, also when the removal was accepted earlier but had
+  not reached storage when the load ran. A restore request that is already
+  running or deferred is rejected as `.cancelled`, including a deferred
+  restore resumed after the removal. A failure to decode, reconcile, or
+  validate the discarded snapshot no longer fails the activation; a failed
+  load still does. A removal accepted after the restore committed still
+  leaves the restored navigation in place. This dates from 6.0.
 - `RouterPlan`'s builder no longer traps when a `.windows` step repeats an ID
   and a later `.action` step removes one of the duplicates. An action after
   such a step now fails the way the other actions already did, usually with

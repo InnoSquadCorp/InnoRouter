@@ -325,9 +325,10 @@ struct RouterNineteenthReviewDurableOrderingTests {
         try codec.encode(initialState).write(to: fileURL)
 
         let storage = NineteenthReviewBlockingFileStorage(fileURL: fileURL)
-        // A changed initial restore would legitimately schedule a new automatic
-        // save after removal. Keep that independent command out of this test
-        // of saves accepted before removal and an explicit save accepted later.
+        // The store already holds the stored snapshot, so the initial restore
+        // has nothing to commit, whether or not the removal discards it. This
+        // keeps the test about saves accepted before the removal and an
+        // explicit save accepted after it.
         let store = try RouterStore(initialState: initialState)
         let driver = RouterRestorationDriver(
             store: store,
