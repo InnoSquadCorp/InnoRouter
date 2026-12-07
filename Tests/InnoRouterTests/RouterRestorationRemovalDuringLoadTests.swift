@@ -177,8 +177,10 @@ private final class RemovalGate: Sendable {
 }
 
 /// A removal accepted before the initial restore commits discards the snapshot
-/// that restore loaded: the activation finishes as `.noSnapshot`, router state
-/// is unchanged, and no automatic save writes the removed snapshot back.
+/// that restore loaded: router state is unchanged, and no automatic save writes
+/// the removed snapshot back. An activation still in progress finishes as
+/// `.noSnapshot`; a restore that a policy already deferred keeps its activation
+/// result and is rejected as cancelled when it resumes.
 @Suite("Restoration removal during the initial load", .serialized, .timeLimit(.minutes(1)))
 @MainActor
 struct RouterRestorationRemovalDuringLoadTests {
@@ -505,6 +507,13 @@ struct RouterRestorationRemovalDuringLoadTests {
             },
         ])
         defer { fixture.driver.stop() }
+        let rejections = Mutex<[RouterRejectionReason]>([])
+        let observer = fixture.store.addSynchronousEventObserver { event in
+            if case .rejected(_, _, _, let reason, let context) = event, context.source == .restoration {
+                rejections.withLock { $0.append(reason) }
+            }
+        }
+        defer { fixture.store.removeSynchronousEventObserver(observer) }
         fixture.storage.releaseLoad()
         guard case .restored(let outcome) = try await fixture.driver.activate(),
               case .deferred = outcome.transition else {
@@ -521,6 +530,10 @@ struct RouterRestorationRemovalDuringLoadTests {
         }
         try await fixture.settle()
 
+        // The activation returned before the removal, so its result stays the
+        // deferral. Only the resumed request's own outcome reports the cancel.
+        #expect(fixture.driver.lastActivation == .restored(outcome))
+        #expect(rejections.withLock { $0 } == [.cancelled])
         #expect(fixture.store.state == .rootStack)
         #expect(fixture.store.revision == 0)
         #expect(fixture.enqueuedSaves.value == 0)

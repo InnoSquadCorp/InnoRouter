@@ -165,12 +165,16 @@ driver가 멈추거나 마지막 host가 분리되면 대기는 `CancellationErr
 
 `removeSnapshot()`은 router 상태를 바꾸지 않고 저장된 snapshot을 지웁니다. 초기 복원이 commit하기
 전에 수락된 removal은 그 복원이 읽어 온 snapshot도 버립니다. load가 이미 snapshot을 읽은 뒤라도
-마찬가지입니다. 이때 activation은 `.noSnapshot`으로 끝나고 router 상태는 그대로이며, 지운 snapshot을
-다시 쓰는 저장도 없습니다. 이미 실행 중이거나 defer된 복원 요청은 `.cancelled`로 거절됩니다. 버린
-snapshot의 디코딩, tab topology 맞춤, 검증 실패는 더 이상 activation을 실패시키지 않지만 load
-실패는 여전히 실패시킵니다. 복원이 commit된 뒤에 수락된 removal은 복원된 navigation을 그대로 두고,
-driver는 이후 commit을 계속 저장합니다. 로그아웃처럼 navigation이 남으면 안 될 때는 navigation
-상태도 함께 교체하세요.
+마찬가지입니다. router 상태는 그대로이며, 지운 snapshot을 다시 쓰는 저장도 없습니다. activation이
+아직 진행 중이면 그 activation은 `.noSnapshot`으로 끝나고, 이미 실행 중인 복원 요청은
+`.cancelled`로 거절됩니다. 버린 snapshot의 디코딩, tab topology 맞춤, 검증 실패는 더 이상
+activation을 실패시키지 않지만 load 실패는 여전히 실패시킵니다. removal 전에 policy가 복원을
+defer했다면 `activate()`는 이미 `.deferred` transition을 담은 `.restored`를 반환했고,
+`lastActivation`도 그 결과를 유지합니다. defer된 요청은 재개될 때 `.cancelled`로 거절되므로, 그
+결과는 `configuration.onEvent` 같은 `RouterEvent` observer나
+`resolveDeferred(_:with:resumeStrategy:)`의 결과에서 확인하세요. 복원이 commit된 뒤에 수락된
+removal은 복원된 navigation을 그대로 두고, driver는 이후 commit을 계속 저장합니다. 로그아웃처럼
+navigation이 남으면 안 될 때는 navigation 상태도 함께 교체하세요.
 
 중단된 worker와 caller 소유권은 이후 activation을 변경할 수 없습니다. cloud sync는
 계속 앱이 선택하는 별도 책임입니다.

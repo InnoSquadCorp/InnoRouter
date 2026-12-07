@@ -130,10 +130,8 @@ struct RouterNineteenthReviewRegressionTests {
         var configuration = RouterStoreConfiguration<NineteenthReviewRoute>()
         configuration.runtimeDependencies.willEnqueueRestorationSave = { didEnqueueSave.yield() }
         // The store already holds the stored snapshot, so the initial restore
-        // commits nothing. A changed restore would commit after the removal,
-        // and that commit's automatic save, accepted after the removal, would
-        // legitimately write the restored state back. Reading the file right
-        // after the removal would then race that newer save.
+        // has nothing to commit, whether or not the removal discards it. This
+        // keeps the test about the save accepted before the removal.
         let store = try RouterStore(initialState: storedState, configuration: configuration)
         let driver = RouterRestorationDriver(
             store: store,

@@ -42,13 +42,21 @@ extension RouterRestorationDriver {
     /// Removes the persisted snapshot without changing router state.
     ///
     /// A removal also discards the snapshot of an initial restore that has
-    /// not committed yet, including one whose load already read it. That
-    /// activation finishes as ``RouterRestorationDriverActivation/noSnapshot``
-    /// and leaves router state unchanged, so nothing writes the snapshot back.
-    /// If the restore request was already running or deferred, it is rejected
-    /// as cancelled. A failure to decode, reconcile, or validate the
-    /// discarded snapshot no longer fails the activation; a failed load
-    /// still does.
+    /// not committed yet, including one whose load already read it. Router
+    /// state stays unchanged, so nothing writes the snapshot back.
+    ///
+    /// - An activation still in progress finishes as
+    ///   ``RouterRestorationDriverActivation/noSnapshot``, and a restore
+    ///   request that is already running is rejected as cancelled. A failure
+    ///   to decode, reconcile, or validate the discarded snapshot no longer
+    ///   fails the activation; a failed load still does.
+    /// - When a policy deferred the restore before the removal, the
+    ///   activation has already returned, and ``lastActivation`` keeps its
+    ///   `.restored` result with the deferred transition. The deferred
+    ///   request is rejected as cancelled when it resumes.
+    ///   ``RouterStore/events`` and the result of
+    ///   ``RouterStore/resolveDeferred(_:with:resumeStrategy:)`` report that
+    ///   outcome.
     ///
     /// A removal accepted after the restore committed leaves the restored
     /// navigation in place, and the driver keeps saving later commits.
