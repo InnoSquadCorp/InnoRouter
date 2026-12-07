@@ -315,6 +315,42 @@ Official references: [Dependabot options](https://docs.github.com/en/code-securi
 [Dependabot with Actions](https://docs.github.com/en/code-security/tutorials/secure-your-dependencies/automate-dependabot-with-actions),
 [GITHUB_TOKEN event constraints](https://docs.github.com/en/actions/concepts/security/github_token).
 
+## Merged-PR cleanup
+
+`merged-pr-cleanup.yml` cancels validation runs still queued or running for a
+PR that has already merged into main. It has no `pull_request_target` trigger.
+Since 2026-12-02 GitHub blocks that event on public repositories unless an
+Actions policy allows it, and every closed-event run from 2026-12-03 to
+2026-12-07 ended in `startup_failure` without cancelling anything. The cleanup
+now runs on `push` to main, an hourly schedule and manual dispatch. A human
+merge pushes to main; the schedule covers bot merges whose push the job token
+suppresses. Both jobs and the executor require this repository,
+`refs/heads/main` and main's own workflow file.
+
+No event payload is read. Each run lists closed PRs against main through the
+API, newest update first, and keeps those merged in the last 24 hours. A merge
+sets `updated_at` and later activity only moves it forward, so the listing ends
+at the first PR updated before the window. It reads at most ten pages and fails
+before any write when the window needs more. Successive runs overlap, so a
+merge one run misses is read again by the next. A run that has finished or was
+cancelled is no longer a candidate, so rereading a merge never cancels twice.
+Runs share one concurrency group per ref without `cancel-in-progress`; a newer
+pending run may replace an older pending one because each rereads the window.
+
+For each merged PR the executor re-reads the PR from the API and requires a
+merged PR into main in this repository. It lists only the `pull_request` runs
+of the workflows in `scripts/ci-cleanup-workflows.json` on the PR's head branch
+between the PR's creation and its merge. A candidate is an unfinished run with
+exactly one association, to this PR at the run's own head. Previous heads of
+the same PR count; a rerun started after the merge does not. Immediately before
+each `POST /cancel` the executor re-reads the PR and the run and cancels only an
+unchanged candidate. A rejected PR is reported without blocking later merges,
+and the job then fails. The CLI is a dry run unless the trusted job passes
+`--apply`. An unset, empty or `enabled` `INNO_MERGED_PR_CLEANUP` selects the
+`actions: write` cleanup job; any other value selects read-only inspection.
+Both jobs check out only the three cleanup files at the immutable workflow SHA
+with persisted credentials disabled.
+
 ## Public package operations
 
 InnoRouter already appears in SPI's official
