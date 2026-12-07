@@ -23,7 +23,7 @@ class MetadataAPI:
         self.base.runs[META]=self.run
         self.commit=dict(sha=SOURCE,parents=[dict(sha=bot.BASE),dict(sha=bot.HEAD)])
         self.blob=self.expected_blob='9'*40
-        self.jobs=[];self.checks=[];self.finish_mutation=None;self.reads=0
+        self.jobs=[];self.checks=[];self.attempts={};self.finish_mutation=None;self.reads=0
         for i,name in enumerate(sorted(m.INVENTORIES[0] if inventory is None else inventory)):
             job=dict(id=20000+i,name=name,run_id=META,run_attempt=1,head_sha=bot.HEAD,status='completed',conclusion='skipped',steps=[],
                      check_run_url=f'https://api.github.com/repos/{bot.REPO}/check-runs/{30000+i}')
@@ -48,12 +48,45 @@ class MetadataAPI:
         return self.base.get(path)
     def pages(self,path,key=None):
         if f'check-suites/{SUITE}/' in path:return copy.deepcopy(self.checks)
-        if f'actions/runs/{META}/attempts/' in path:return copy.deepcopy(self.jobs)
+        if f'actions/runs/{META}/attempts/' in path:
+            attempt=int(path.split('/attempts/')[1].split('/')[0])
+            return copy.deepcopy(self.attempts.get(attempt,self.jobs))
         result=self.base.pages(path,key)
         if f'commits/{bot.HEAD}/check-runs?' in path:result+=copy.deepcopy(self.checks)
         return result
     def graphql(self,*a,**kw):return self.base.graphql(*a,**kw)
     def mutate(self,*a,**kw):return self.base.mutate(*a,**kw)
+
+def rerun(api):
+    # The constructed inventory becomes attempt 2 of the same run and suite.
+    api.run['run_attempt']=2
+    for job in api.jobs:job['run_attempt']=2
+    return api
+
+def jobless_first_attempt(api):
+    # PR 77: synchronize and edited arrived in the same second, GitHub cancelled
+    # metadata attempt 1 before it created any job, and a rerun ran attempt 2.
+    rerun(api).attempts[1]=[]
+    return api
+
+def other_attempt(api,attempt,names=None):
+    # Jobs another attempt created, each with its own check in the run's suite.
+    jobs,checks=[],[]
+    for job in api.jobs:
+        if names is not None and job['name'] not in names:continue
+        check=copy.deepcopy(next(c for c in api.checks if c['details_url'].endswith(f'/job/{job["id"]}')))
+        job=dict(copy.deepcopy(job),id=job['id']+1000,run_attempt=attempt,
+                 check_run_url=f'https://api.github.com/repos/{bot.REPO}/check-runs/{check["id"]+1000}')
+        check.update(id=check['id']+1000,details_url=f'https://github.com/{bot.REPO}/actions/runs/{META}/job/{job["id"]}')
+        jobs.append(job);checks.append(check)
+    api.attempts[attempt]=jobs;api.checks+=checks
+    return jobs
+
+def ran_plan(api,jobs):
+    # This attempt's CI Plan executed its real planning step.
+    job=next(j for j in jobs if j['name']=='CI Plan')
+    job.update(conclusion='success',steps=[dict(name='Plan exact changed paths',status='completed',conclusion='success')])
+    next(c for c in api.checks if c['details_url'].endswith(f'/job/{job["id"]}')).update(conclusion='success')
 
 def yaml(path):return json.loads(subprocess.check_output(['ruby','-ryaml','-rjson','-e','puts YAML.safe_load(File.read(ARGV[0])).to_json',str(path)],text=True))
 
@@ -100,6 +133,29 @@ class MetadataTests(unittest.TestCase):
         result=bot.policy.coordinate(api,55,True,dict(id=META,run_attempt=1))
         self.assertIn('native auto-merge armed',result)
         self.assertEqual([x[0] for x in api.base.writes].count('enable'),1)
+    def test_rerun_after_jobless_cancelled_attempt_keeps_latest_validation(self):
+        for active in (False,True):
+            for inventory in m.INVENTORIES:
+                api=jobless_first_attempt(MetadataAPI(active,inventory))
+                self.assertEqual(bot.policy.proof(api,55)['run'],100)
+                self.assertEqual(api.base.writes,[])
+        api=jobless_first_attempt(MetadataAPI())
+        result=bot.policy.coordinate(api,55,True,dict(id=META,run_attempt=2))
+        self.assertIn('native auto-merge armed',result)
+        self.assertEqual([x[0] for x in api.base.writes].count('enable'),1)
+    def test_only_an_earlier_attempt_without_jobs_is_inert(self):
+        api=rerun(MetadataAPI());other_attempt(api,1)
+        self.assertEqual(bot.policy.proof(api,55)['run'],100)
+        earlier=[(lambda a:ran_plan(a,other_attempt(a,1)),'metadata run executed validation work'),
+                 (lambda a:ran_plan(a,other_attempt(a,1,{'CI Plan'})),'missing, extra or validation-named metadata job'),
+                 (lambda a:(other_attempt(a,1,{'CI Plan'}),a.attempts.update({1:[]})),'unassociated metadata checks')]
+        for i,(change,error) in enumerate(earlier):
+            api=rerun(MetadataAPI());change(api)
+            with self.subTest(earlier=i),self.assertRaisesRegex(ValueError,error):bot.policy.proof(api,55)
+        for latest in (1,2):
+            api=MetadataAPI();api.run['run_attempt']=latest;api.attempts[latest]=[]
+            with self.subTest(latest=latest),self.assertRaisesRegex(ValueError,'missing, extra or validation-named metadata job'):
+                bot.policy.proof(api,55)
     def test_unknown_metadata_notification_cancels_prior_approval(self):
         api=MetadataAPI();api.run['status']='in_progress';api.base.pr['auto_merge']={'enabled_at':'before'}
         result=bot.policy.coordinate(api,55,True,dict(id=META,run_attempt=1))

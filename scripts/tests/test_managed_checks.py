@@ -3,7 +3,7 @@ import copy
 import unittest
 
 import test_dependabot_merge as bot
-from test_ci_metadata_policy import MetadataAPI, yaml, ROOT
+from test_ci_metadata_policy import MetadataAPI, jobless_first_attempt, yaml, ROOT
 from test_legacy_ci import QueueTranscript, legacy
 from test_verify_ci_metadata import Transcript
 
@@ -75,6 +75,15 @@ class ManagedCheckTests(unittest.TestCase):
         job, check = ready(api.run, 55, bot.HEAD)
         api.jobs.append(job); api.checks.append(check)
         self.assertEqual(bot.policy.proof(api, 55)['run'], 100)
+
+    def test_jobless_metadata_attempt_may_list_only_verified_managed_ready(self):
+        api = jobless_first_attempt(MetadataAPI())
+        job, check = ready(dict(api.run, run_attempt=1), 55, bot.HEAD)
+        api.attempts[1] = [job]; api.checks.append(check)
+        self.assertEqual(bot.policy.proof(api, 55)['run'], 100)
+        job['steps'] = [dict(name='executed')]
+        with self.assertRaisesRegex(ValueError, 'unverified managed Ready'):
+            bot.policy.proof(api, 55)
 
     def test_coordinator_contract_tracks_actual_required_step_and_metadata_skip(self):
         steps = yaml(ROOT / '.github/workflows/ci.yml')['jobs']['ci-required']['steps']
