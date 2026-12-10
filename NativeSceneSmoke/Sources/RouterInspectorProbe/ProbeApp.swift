@@ -51,7 +51,12 @@ final class InspectorProbeModel {
             return .allow
         }
         do {
-            return try RouterStore(configuration: .init(policies: [policy]))
+            // A held execution must last until the UI test cancels it. The
+            // store's default 30-second policy timeout rejected one on CI
+            // while a slow runner was still switching locales around it, and
+            // the Inspector then showed "Rejected" instead of Cancel. The hold
+            // itself bounds the policy at 300 seconds.
+            return try RouterStore(configuration: .init(policies: [policy], policyTimeout: nil))
         } catch {
             // The UI fixture's fixed policy configuration must be valid.
             preconditionFailure("Invalid Inspector probe configuration: \(error)")

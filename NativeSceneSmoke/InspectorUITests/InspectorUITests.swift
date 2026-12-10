@@ -42,6 +42,10 @@ final class InspectorUITests: XCTestCase {
                 }
             }
             capture(app, "locale-\(language.id)-held")
+            // Cancel exists only while the execution is held. Checking it again
+            // after the captures names a held execution that ended early
+            // instead of failing inside the tap.
+            waitForHittable(app.buttons[language.cancel])
             app.buttons[language.cancel].tap()
             waitForExistence(app.staticTexts[language.cancelled], timeout: 5)
             waitForEnabled(app.buttons[language.execute], true)
@@ -383,11 +387,14 @@ final class InspectorUITests: XCTestCase {
         screenshot.name = name
         screenshot.lifetime = .keepAlways
         add(screenshot)
-        let hierarchy = XCTAttachment(string: app.debugDescription)
+        // Each read of `debugDescription` takes a fresh hierarchy snapshot,
+        // which costs seconds on a loaded runner; read it once.
+        let description = app.debugDescription
+        let hierarchy = XCTAttachment(string: description)
         hierarchy.name = name + "-hierarchy"
         hierarchy.lifetime = .keepAlways
         add(hierarchy)
-        print("INSPECTOR_UI \(name)\n\(app.debugDescription)")
+        print("INSPECTOR_UI \(name)\n\(description)")
     }
 }
 

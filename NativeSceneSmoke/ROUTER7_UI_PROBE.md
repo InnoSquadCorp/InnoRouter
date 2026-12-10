@@ -46,6 +46,21 @@ notifications resolve a deferred policy or invoke a captured handle while a nati
 alert blocks the owner controls. They do not manufacture a selected value or
 change the navigation state outside the Store APIs.
 
+On the iOS 26 simulator a synthesized tap occasionally reaches a control without
+firing it: CI screen recordings showed the press feedback of a Save button and
+of an alert action while the action never ran and the app state stayed as before
+the tap. The fixture therefore keeps delivery receipts outside the Store. Each
+fixture button counts its action before running it (`host.actions`). A
+`mark-alert` notification makes the fixture publish which `UIAlertController`
+instance is presented (`host.native-alert`); UIKit dismisses an alert whenever
+one of its actions fires. A test taps once more only when the receipt proves the
+first tap fired nothing: an unchanged action count, or the same alert instance
+still presented after eight seconds. Every repeat is logged as
+`ROUTER7_UI_RETAP` with its proof and retains an `undelivered-` capture. A tap
+that is delivered but has the wrong effect still fails the original assertion.
+Tab items have no such receipt, because their only effect is the Store's
+selection, so they are never tapped twice.
+
 This is sample-app evidence. It does not establish a production-app pilot,
 physical-device behavior, OS versions not executed, or a performance scorecard.
 
