@@ -27,7 +27,17 @@ consumer apps. Select a dedicated, already booted simulator explicitly:
 
 The iPad app closes its real `UIWindowScene` through session destruction. Its
 manifest supports all four orientations so iPad multitasking can create the
-second scene. The visionOS app invokes the real `dismissImmersiveSpace` action.
+second scene. iPadOS shows each editor full screen and moves the controller
+scene, which hosts the scene driver, to the background, so closing a scenario's
+editor leaves the app without a foreground scene. The probe holds a background
+task so that iPadOS cannot suspend it then, and it activates the controller
+scene again before each scenario opens its editor. Without both, the driver
+once never opened the next editor on CI, and the suspended probe waited for the
+script's 180-second timeout. The editor stays in the foreground while the
+driver dismisses it, because SwiftUI's `dismissWindow` left a background editor
+open on the iPadOS 26.3 simulator. A stalled step fails at the probe's own
+15-second wait and logs every scene's activation state. The visionOS app
+invokes the real `dismissImmersiveSpace` action.
 Both verify policy deferral, native reopening, allow/reject/cancel outcomes,
 and canonical state. The visionOS fixture waits for the driver's asynchronous
 opening completion before requesting a native close, and for dismissal
@@ -60,7 +70,9 @@ bash ./NativeSceneSmoke/script/open_inspector_simulator.sh <booted-iOS-simulator
 The same source supports the existing macOS `open_inspector.sh` fixture. The
 iOS target supports iPhone and iPad, with visible revision/policy counters,
 a cancellable execution hold, and a redacted-export check. The hold expires
-after five minutes to bound an abandoned probe. Launch success is not a UI
+after five minutes to bound an abandoned probe. The probe's store sets no
+policy timeout, so the default 30-second limit cannot reject a held execution
+while a slow runner is still exercising it. Launch success is not a UI
 verification result: inspect the hierarchy and screenshots after preview,
 execute, cancel, recording controls, timeline filtering, and export actions.
 The script neither boots a simulator nor changes its settings and refuses to

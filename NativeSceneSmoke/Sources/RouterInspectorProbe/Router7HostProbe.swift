@@ -1,6 +1,9 @@
 import Foundation
 import SwiftUI
 import InnoRouter
+#if canImport(UIKit)
+import UIKit
+#endif
 
 // UI-only fixture. Every rendered host below uses the same Store authority.
 @Router
@@ -62,13 +65,14 @@ final class HostProbeSelectionPolicy {
 }
 
 // Test-only signals let XCUITest resolve a pending policy while a real native
-// alert covers the app. The signal carries no navigation state or result value.
+// alert covers the app, or ask which native alert is presented. The signal
+// carries no navigation state or result value.
 @MainActor
 private enum HostProbeSignalBridge {
     static var model: HostProbeModel?
     static func install(_ model: HostProbeModel) {
         self.model = model
-        for choice in ["allow", "reject", "cancel", "capture", "replay", "remove"] {
+        for choice in ["allow", "reject", "cancel", "capture", "replay", "remove", "mark-alert"] {
             let name = "com.innosquad.router7.ui.resolve.\(choice)"
             CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), nil, { _, _, name, _, _ in
                 guard let name else { return }
@@ -90,6 +94,16 @@ final class HostProbeModel {
     var outerResult = "Outer idle"
     var innerResult = "Inner idle"
     var transientResult = "Transient idle"
+    // Delivery receipts for the UI tests, which repeat a synthesized tap only
+    // when its receipt proves the tap fired nothing. They are never navigation
+    // state and never reach the store.
+    var actionReceipts = 0
+    var nativeAlertMark = "Mark 0: not checked"
+    @ObservationIgnored private var nativeAlertMarks = 0
+    @ObservationIgnored private var nativeAlertInstances = 0
+    #if canImport(UIKit)
+    @ObservationIgnored private weak var markedAlert: UIAlertController?
+    #endif
     @ObservationIgnored var savedActions: RouterActions<HostProbeRoute>?
     @ObservationIgnored var savedModalActions: RouterActions<HostProbeRoute>?
     @ObservationIgnored var outerTask: Task<Void, Never>?
@@ -201,11 +215,65 @@ final class HostProbeModel {
             guard let handle = store.presentationHandle(at: .root.appending("home")) else { report("ERROR no current transient"); return }
             let outcome = await store.dismissPresentation(using: handle)
             report("Transient removed: \(Self.describe(outcome))")
+        case "mark-alert": markNativeAlert()
         default: await resolveSelection(choice)
         }
     }
 
     func report(_ value: String) { status = value; print("ROUTER7_UI \(value) revision=\(store.revision)") }
+
+    /// Counts a fixture button's action before the action runs.
+    func recordAction() { actionReceipts += 1 }
+
+    /// Publishes which native alert instance UIKit presents now, which
+    /// XCUITest cannot tell apart. UIKit dismisses an alert whenever one of its
+    /// actions fires, so an unchanged instance after a tap proves the tap fired
+    /// nothing.
+    func markNativeAlert() {
+        nativeAlertMarks += 1
+        #if canImport(UIKit)
+        let alert = Self.presentedAlert()
+        if let alert, alert !== markedAlert {
+            markedAlert = alert
+            nativeAlertInstances += 1
+        }
+        nativeAlertMark = "Mark \(nativeAlertMarks): " + (alert == nil ? "no alert" : "alert \(nativeAlertInstances)")
+        #else
+        nativeAlertMark = "Mark \(nativeAlertMarks): unsupported"
+        #endif
+    }
+
+    #if canImport(UIKit)
+    private static func presentedAlert() -> UIAlertController? {
+        var visited = Set<ObjectIdentifier>()
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows {
+                if let root = window.rootViewController, let alert = presentedAlert(in: root, visited: &visited) {
+                    return alert
+                }
+            }
+        }
+        return nil
+    }
+
+    // Searches presented and child controllers alike: UIKit may report the
+    // alert on the presenting ancestor or on the anchor that requested it.
+    private static func presentedAlert(in controller: UIViewController, visited: inout Set<ObjectIdentifier>) -> UIAlertController? {
+        guard visited.insert(ObjectIdentifier(controller)).inserted else { return nil }
+        if let alert = controller as? UIAlertController {
+            // A dismissing alert has already fired an action or been cancelled.
+            return alert.isBeingDismissed ? nil : alert
+        }
+        if let presented = controller.presentedViewController,
+           let alert = presentedAlert(in: presented, visited: &visited) {
+            return alert
+        }
+        for child in controller.children {
+            if let alert = presentedAlert(in: child, visited: &visited) { return alert }
+        }
+        return nil
+    }
+    #endif
 
     static func describe(_ outcome: RouterOutcome<HostProbeRoute>) -> String {
         switch outcome {
@@ -249,6 +317,30 @@ struct Router7HostProbe: View {
     }
 }
 
+/// A fixture button that records a receipt before its action runs, so a UI
+/// test can prove that a synthesized tap fired nothing before repeating it.
+@MainActor
+private struct HostProbeButton: View {
+    let title: LocalizedStringKey
+    let identifier: String
+    let action: () -> Void
+    @Environment(HostProbeModel.self) private var model
+
+    init(_ title: LocalizedStringKey, id identifier: String, action: @escaping () -> Void) {
+        self.title = title
+        self.identifier = identifier
+        self.action = action
+    }
+
+    var body: some View {
+        Button(title) {
+            model.recordAction()
+            action()
+        }
+        .accessibilityIdentifier(identifier)
+    }
+}
+
 @MainActor
 private struct HostProbeOwnerControls: View {
     let model: HostProbeModel
@@ -256,17 +348,19 @@ private struct HostProbeOwnerControls: View {
         VStack(spacing: 6) {
             Text("Router 7 · \(model.mode) · revision \(model.store.revision)").accessibilityIdentifier("host.mode")
             HStack {
-                Button("Tabs") { Task { await model.replace(with: "tabs") } }.accessibilityIdentifier("host.tabs")
-                Button("Split") { Task { await model.replace(with: "split") } }.accessibilityIdentifier("host.split")
-                Button("Save") { Task { await model.save() } }.accessibilityIdentifier("host.save")
-                Button("Restore") { Task { await model.restore() } }.accessibilityIdentifier("host.restore")
-                Button("Old scope") { Task { await model.replayOldScope() } }.accessibilityIdentifier("host.old-scope")
+                HostProbeButton("Tabs", id: "host.tabs") { Task { await model.replace(with: "tabs") } }
+                HostProbeButton("Split", id: "host.split") { Task { await model.replace(with: "split") } }
+                HostProbeButton("Save", id: "host.save") { Task { await model.save() } }
+                HostProbeButton("Restore", id: "host.restore") { Task { await model.restore() } }
+                HostProbeButton("Old scope", id: "host.old-scope") { Task { await model.replayOldScope() } }
             }
             .buttonStyle(.bordered)
             HStack {
-                Button("Reject next selection") { model.selectionPolicy.next = "reject" }.accessibilityIdentifier("host.reject-next")
-                Button("Defer next selection") { model.selectionPolicy.next = "defer" }.accessibilityIdentifier("host.defer-next")
+                HostProbeButton("Reject next selection", id: "host.reject-next") { model.selectionPolicy.next = "reject" }
+                HostProbeButton("Defer next selection", id: "host.defer-next") { model.selectionPolicy.next = "defer" }
                 Text("Selections \(model.selectionPolicy.count) · \(model.selectionPolicy.result)").accessibilityIdentifier("host.policy")
+                Text("Actions \(model.actionReceipts)").accessibilityIdentifier("host.actions")
+                Text(model.nativeAlertMark).accessibilityIdentifier("host.native-alert")
             }
             Text(model.status).accessibilityIdentifier("host.status")
             Text(model.outerResult).accessibilityIdentifier("host.outer-result")
@@ -304,7 +398,7 @@ private struct HostProbeSidebar: View {
     var body: some View {
         VStack(spacing: 18) {
             Text("Split sidebar").accessibilityIdentifier("host.sidebar")
-            Button("Sidebar detail") { router.go(.detail(name: "Sidebar")) }.accessibilityIdentifier("host.sidebar-detail")
+            HostProbeButton("Sidebar detail", id: "host.sidebar-detail") { router.go(.detail(name: "Sidebar")) }
         }
         .navigationTitle("Sidebar")
     }
@@ -318,9 +412,9 @@ private struct HostProbeActions: View {
     var body: some View {
         VStack(spacing: 18) {
             Text(title).accessibilityIdentifier("host.root")
-            Button("Open detail") { router.go(.detail(name: title)) }.accessibilityIdentifier("host.open-detail")
-            Button("Open outer") { model.startOuter(using: router) }.accessibilityIdentifier("host.open-outer")
-            Button("Capture scope") { model.savedActions = router; model.report("Scope captured") }.accessibilityIdentifier("host.capture-scope")
+            HostProbeButton("Open detail", id: "host.open-detail") { router.go(.detail(name: title)) }
+            HostProbeButton("Open outer", id: "host.open-outer") { model.startOuter(using: router) }
+            HostProbeButton("Capture scope", id: "host.capture-scope") { model.savedActions = router; model.report("Scope captured") }
             HostProbeTransientControls()
         }
         .buttonStyle(.bordered)
@@ -335,7 +429,7 @@ private struct HostProbeDetail: View {
     var body: some View {
         VStack(spacing: 18) {
             Text("Detail \(name)").accessibilityIdentifier("host.detail")
-            Button("Back to root") { router.backToRoot() }.accessibilityIdentifier("host.back-root")
+            HostProbeButton("Back to root", id: "host.back-root") { router.backToRoot() }
         }
         .navigationTitle("Saved detail")
     }
@@ -348,22 +442,22 @@ private struct HostProbeTransientControls: View {
     @EnvironmentRouter(HostProbeRoute.self) private var router
     var body: some View {
         VStack(spacing: 12) {
-            Button("Show alert") {
+            HostProbeButton("Show alert", id: "\(scopeID).alert") {
                 Task {
                     model.transientResult = "Alert \(HostProbeModel.describe(await router.present(.alert(title: "Router alert", message: "Native alert in this scope", actions: [.init(id: "accept", label: "Accept alert", value: true), .init(id: "cancel", label: "Cancel alert", role: .cancel, value: false)]))))"
                 }
-            }.accessibilityIdentifier("\(scopeID).alert")
-            Button("Show dialog") {
+            }
+            HostProbeButton("Show dialog", id: "\(scopeID).dialog") {
                 Task {
                     model.transientResult = "Dialog \(HostProbeModel.describe(await router.present(.confirmationDialog(title: "Router dialog", actions: [.init(id: "accept", label: "Accept dialog", value: true), .init(id: "cancel", label: "Cancel dialog", role: .cancel, value: false)]))))"
                 }
-            }.accessibilityIdentifier("\(scopeID).dialog")
+            }
             if scopeID == "host" {
-                Button("Dialog without cancel") {
+                HostProbeButton("Dialog without cancel", id: "host.dialog-no-cancel") {
                     Task {
                         model.transientResult = "Dialog no cancel \(HostProbeModel.describe(await router.present(.confirmationDialog(title: "Router dialog without cancel", actions: [.init(id: "accept", label: "Accept only", value: true)]))))"
                     }
-                }.accessibilityIdentifier("host.dialog-no-cancel")
+                }
             }
             Text(model.transientResult).accessibilityIdentifier("\(scopeID).transient-result")
         }
@@ -379,23 +473,23 @@ private struct HostProbeModal: View {
         VStack(spacing: 14) {
             Text(isInner ? "Inner modal" : "Outer modal").accessibilityIdentifier("host.modal-title")
             if !isInner {
-                Button("Open inner") {
+                HostProbeButton("Open inner", id: "host.open-inner") {
                     Task { model.innerResult = "Inner \(HostProbeModel.describe(await router.present(HostProbeRoute.Presentation.inner)))" }
-                }.accessibilityIdentifier("host.open-inner")
+                }
                 Text(model.innerResult).accessibilityIdentifier("host.inner-result")
-                Button("Capture modal callback") { model.savedModalActions = router; model.report("Modal captured") }.accessibilityIdentifier("host.capture-modal")
-                Button("Replay old callback") { Task { await model.replayOldModal() } }.accessibilityIdentifier("host.old-modal")
+                HostProbeButton("Capture modal callback", id: "host.capture-modal") { model.savedModalActions = router; model.report("Modal captured") }
+                HostProbeButton("Replay old callback", id: "host.old-modal") { Task { await model.replayOldModal() } }
                 Text(model.status).accessibilityIdentifier("host.modal-status")
-                Button("Cancel waiter") { model.outerTask?.cancel() }.accessibilityIdentifier("host.cancel-waiter")
+                HostProbeButton("Cancel waiter", id: "host.cancel-waiter") { model.outerTask?.cancel() }
             }
             HostProbeTransientControls(scopeID: isInner ? "inner" : "outer")
-            Button("Finish value") {
+            HostProbeButton("Finish value", id: "host.finish") {
                 Task {
                     do { try await router.finishPresentation(isInner ? HostProbeRoute.Presentation.inner : HostProbeRoute.Presentation.outer, returning: true) }
                     catch { model.report("ERROR finish \(error)") }
                 }
-            }.accessibilityIdentifier("host.finish")
-            Button("Close modal") { router.dismiss() }.accessibilityIdentifier("host.close")
+            }
+            HostProbeButton("Close modal", id: "host.close") { router.dismiss() }
         }
         .buttonStyle(.bordered)
         .padding()
