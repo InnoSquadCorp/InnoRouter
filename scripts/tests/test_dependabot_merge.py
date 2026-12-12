@@ -393,6 +393,72 @@ class DependabotTests(unittest.TestCase):
                 policy.gate(api,55,HEAD,'failure',invalid)
         self.assertFalse(any(x[0]=='PATCH' for x in api.writes))
 
+    def lose_copy_update(self,api,check_id,read_back_fails=False):
+        # The PATCH of one copy is lost; optionally its read-back fails too.
+        original_mutate,original_get=api.mutate,api.get;lost=f'/check-runs/{check_id}';attempted=[]
+        def mutate(method,path,payload):
+            if path.endswith(lost):
+                attempted.append(path);api.writes.append((method,api.suffix(path),copy.deepcopy(payload)))
+                raise TimeoutError('private diagnostic')
+            return original_mutate(method,path,payload)
+        def get(path):
+            if read_back_fails and attempted and path.endswith(lost):raise ConnectionError('private diagnostic')
+            return original_get(path)
+        return mock.patch.object(api,'mutate',side_effect=mutate),mock.patch.object(api,'get',side_effect=get)
+
+    def test_unconfirmed_copy_update_still_attempts_every_other_copy(self):
+        for read_back_fails in (False,True):
+            api=API();check_ids=self.ready_copies(api,(7000,7000,7000))
+            lost_mutate,lost_get=self.lose_copy_update(api,check_ids[1],read_back_fails)
+            expected=r'ready update not confirmed \(TimeoutError\)'+(r'; read-back failed \(ConnectionError\)' if read_back_fails else '')
+            with lost_mutate,lost_get,self.assertRaisesRegex(policy.Rejected,expected) as raised:
+                policy.gate(api,55,HEAD,'failure')
+            self.assertNotIn('private diagnostic',str(raised.exception))
+            # Each copy is attempted exactly once; the lost one is never retried.
+            self.assertEqual([x[1] for x in api.writes if x[0]=='PATCH'],[f'check-runs/{i}' for i in check_ids])
+            self.assertEqual(self.ready_states(api,check_ids),
+                             [('completed','failure'),('completed','success'),('completed','failure')])
+
+    def test_first_barrier_lost_on_one_copy_still_fails_the_others_and_cancels(self):
+        # The first barrier returns no IDs when it raises, so coordinate() cannot
+        # retry it; every other copy must already carry the failure.
+        api=API();api.pr['auto_merge']={'enabled_at':'now'};check_ids=self.ready_copies(api,(7000,7000,7000))
+        lost_mutate,lost_get=self.lose_copy_update(api,check_ids[1])
+        with lost_mutate,lost_get:
+            self.assertEqual(policy.coordinate(api,55,True),'blocked: ready update not confirmed (TimeoutError)')
+        self.assertEqual(self.ready_states(api,check_ids),
+                         [('completed','failure'),('completed','success'),('completed','failure')])
+        self.assertFalse(any(x[0]=='enable' for x in api.writes))
+        self.assertTrue(any(x[0]=='disable' for x in api.writes))
+        self.assertIsNone(api.pr['auto_merge'])
+
+    def coderabbit(self,api,check_id=900100,conclusion='skipped',status='completed',app=347564,name='CodeRabbit'):
+        # CodeRabbit marks every Dependabot PR skipped: "bot user not eligible for review".
+        api.checks.append({'id':check_id,'name':name,'head_sha':HEAD,'app':{'id':app},'check_suite':{'id':9100},
+                           'status':status,'conclusion':conclusion,
+                           'details_url':f'https://app.coderabbit.ai/change-stack/{REPO}/pull/55',
+                           'output':{'title':'Review skipped: bot user not eligible for review'}})
+
+    def test_coderabbit_bot_skip_is_the_only_accepted_additional_skip(self):
+        rejected='additional check failed/pending/unexpected skip'
+        for active in (False,True):
+            api=API(active);self.coderabbit(api)
+            self.assertEqual(policy.proof(api,55)['head'],HEAD)
+            self.assertEqual(policy.coordinate(api,55,True),'native auto-merge armed; server owns actual merge')
+            for variant in ({'app':7},{'name':'CodeRabbit Review'},{'conclusion':'neutral'},{'conclusion':'failure'},
+                            {'conclusion':'cancelled'},{'conclusion':'action_required'},
+                            {'status':'in_progress','conclusion':None}):
+                api=API(active);self.coderabbit(api,**variant)
+                with self.assertRaisesRegex(policy.Rejected,rejected):policy.proof(api,55)
+            # Only the newest CodeRabbit check is judged, as for every other extra.
+            api=API(active);self.coderabbit(api,900100);self.coderabbit(api,900101,status='in_progress',conclusion=None)
+            with self.assertRaisesRegex(policy.Rejected,rejected):policy.proof(api,55)
+            api=API(active);self.coderabbit(api,900100,conclusion='failure');self.coderabbit(api,900101)
+            self.assertEqual(policy.proof(api,55)['head'],HEAD)
+            # Any other app's skipped extra still blocks.
+            api=API(active);self.coderabbit(api);self.coderabbit(api,900101,app=999,name='Other review')
+            with self.assertRaisesRegex(policy.Rejected,rejected):policy.proof(api,55)
+
     def test_human_and_spoofed_bot_author_never_auto_merge(self):
         for user in ({'login':'human','id':1,'type':'User'}, {'login':'dependabot[bot]','id':1,'type':'Bot'},
                      {'login':'dependabot[bot]','id':49699333,'type':'User'}):

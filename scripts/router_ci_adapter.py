@@ -35,6 +35,17 @@ LEGACY = {
         **{'build '+p: 'Validate public interfaces for '+p for p in ('iOS','iPadOS','Mac-Catalyst','macOS','tvOS','watchOS','visionOS')},
         **{'test '+p: 'Test platform consumer for '+p for p in ('iOS','iPadOS','Mac-Catalyst','tvOS','watchOS','visionOS')}}),
 }
+# CodeRabbit (GitHub App 347564) posts its "CodeRabbit" check on every PR and
+# finishes it skipped on Dependabot PRs ("bot user not eligible for review").
+# Only that app may create a check attributed to it, so the app ID and exact
+# name are the whole exception; every other additional check must succeed.
+SKIPPED_EXTRAS = frozenset({(347564, 'CodeRabbit')})
+
+
+def settled_extra(check):
+    if check.get('status')!='completed':return False
+    if check.get('conclusion')=='success':return True
+    return check.get('conclusion')=='skipped' and (check.get('app',{}).get('id'),check.get('name')) in SKIPPED_EXTRAS
 
 
 def skip_step(job, step, active, run=None, number=None):
@@ -244,6 +255,7 @@ def verify(api, repository, pr, repo, notification, require):
                 continue
         require(check.get('name') not in protected_names,'foreign workflow/app spoofed required context')
         extras.setdefault((check.get('head_sha'),check.get('name'),check.get('app',{}).get('id')),check)
-    require(all(c.get('status')=='completed' and c.get('conclusion')=='success' for c in extras.values()), 'additional check failed/pending/unexpected skip')
+    # Judge only the newest check per (head, name, app), as collected above.
+    require(all(settled_extra(c) for c in extras.values()), 'additional check failed/pending/unexpected skip')
     return {'run':run['id'],'attempt':run['run_attempt'],
             'evidence':tuple(sorted((name,r['id'],r['run_attempt']) for name,r in latest.items()))}

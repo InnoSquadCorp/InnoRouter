@@ -267,17 +267,30 @@ def gate(api, number, head, status, check_ids=None, reason="Metadata verificatio
     suite = next(iter(suites)) if len(suites) == 1 else None
     require(len(check_ids) == 1 or (type(suite) is int and suite > 0), "duplicate managed ready checks")
     update = {key: value for key, value in payload.items() if key != "head_sha"}
+
+    def diagnostic(error):
+        # Preserve a useful, non-secret diagnostic without printing a response
+        # body, request headers, credentials, or arbitrary exception contents.
+        return f" (HTTP {error.code})" if isinstance(error, urllib.error.HTTPError) else f" ({type(error).__name__})"
+
+    # Attempt every verified copy before reporting, so one unconfirmed update
+    # never leaves a later copy at an older verdict. A failed PATCH is read back
+    # once and never retried.
+    unconfirmed = []
     for check_id in check_ids:
         mutation_error = ""
         try:
             observed = api.mutate("PATCH", route(f"check-runs/{check_id}"), update)
         except Exception as error:
-            # Preserve a useful, non-secret diagnostic without printing a response
-            # body, request headers, credentials, or arbitrary exception contents.
-            mutation_error = (f" (HTTP {error.code})" if isinstance(error, urllib.error.HTTPError)
-                              else f" ({type(error).__name__})")
-            observed = api.get(route(f"check-runs/{check_id}"))
-        require(matches_response(observed, check_id), "ready update not confirmed" + mutation_error)
+            mutation_error = diagnostic(error)
+            try:
+                observed = api.get(route(f"check-runs/{check_id}"))
+            except Exception as read_error:
+                observed = {}
+                mutation_error += "; read-back failed" + diagnostic(read_error)
+        if not matches_response(observed, check_id):
+            unconfirmed.append("ready update not confirmed" + mutation_error)
+    require(not unconfirmed, "; ".join(unconfirmed))
     return check_ids
 
 
