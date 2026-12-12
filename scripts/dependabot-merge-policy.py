@@ -218,7 +218,8 @@ def same(left, right):
     require(all(left[k] == right[k] for k in ("head", "base", "merge", "run", "attempt", "node", "evidence")), "head/base/CI attempt raced")
 
 
-def gate(api, number, head, status, check_id=None, reason="Metadata verification"):
+def gate(api, number, head, status, check_ids=None, reason="Metadata verification"):
+    """Publish Ready on every copy of the managed check; return the copies' IDs."""
     payload = {"name": READY, "head_sha": head, "status": status,
                "external_id": f"dependabot-policy:{number}:{head}",
                "output": {"title": READY, "summary": reason}}
@@ -235,11 +236,10 @@ def gate(api, number, head, status, check_id=None, reason="Metadata verification
         return (identity(observed, expected_id) and observed.get("status") == payload["status"] and
                 observed.get("conclusion") == payload.get("conclusion"))
 
-    if check_id is None:
+    if check_ids is None:
         existing = [c for c in api.pages(route(f"commits/{head}/check-runs?filter=all"), "check_runs")
                     if c.get("name") == READY and c.get("app", {}).get("id") == APP and
                     c.get("external_id") == payload["external_id"] and c.get("head_sha") == head]
-        require(len(existing) <= 1, "duplicate managed ready checks")
         if not existing:
             try:
                 observed = api.mutate("POST", route("check-runs"), payload)
@@ -250,22 +250,35 @@ def gate(api, number, head, status, check_id=None, reason="Metadata verification
                 observed = matches[0]
             check_id = observed["id"]
             require(matches_response(observed, check_id), "ready creation not confirmed")
-            return check_id
-        check_id = existing[0]["id"]
+            return (check_id,)
+        check_ids = tuple(sorted(c["id"] for c in existing))
+    require(type(check_ids) is tuple and len(check_ids) > 0 and len(set(check_ids)) == len(check_ids),
+            "invalid ready update targets")
     # Do not retag a different check through the mutable name/external_id fields.
-    require(identity(api.get(route(f"check-runs/{check_id}")), check_id), "unverified ready update target")
-    payload.pop("head_sha")
-    mutation_error = ""
-    try:
-        observed = api.mutate("PATCH", route(f"check-runs/{check_id}"), payload)
-    except Exception as error:
-        # Preserve a useful, non-secret diagnostic without printing a response
-        # body, request headers, credentials, or arbitrary exception contents.
-        mutation_error = (f" (HTTP {error.code})" if isinstance(error, urllib.error.HTTPError)
-                          else f" ({type(error).__name__})")
-        observed = api.get(route(f"check-runs/{check_id}"))
-    require(matches_response(observed, check_id), "ready update not confirmed" + mutation_error)
-    return check_id
+    # Every target is verified before any of them is updated.
+    targets = {check_id: api.get(route(f"check-runs/{check_id}")) for check_id in check_ids}
+    require(all(identity(observed, check_id) for check_id, observed in targets.items()),
+            "unverified ready update target")
+    # When a rerun of the workflow run whose suite holds Ready completes, GitHub
+    # adds a copy with the same external ID to that suite. Copies in one suite
+    # are one logical check, so each update covers all of them. Any other
+    # duplicate still fails closed.
+    suites = {(observed.get("check_suite") or {}).get("id") for observed in targets.values()}
+    suite = next(iter(suites)) if len(suites) == 1 else None
+    require(len(check_ids) == 1 or (type(suite) is int and suite > 0), "duplicate managed ready checks")
+    update = {key: value for key, value in payload.items() if key != "head_sha"}
+    for check_id in check_ids:
+        mutation_error = ""
+        try:
+            observed = api.mutate("PATCH", route(f"check-runs/{check_id}"), update)
+        except Exception as error:
+            # Preserve a useful, non-secret diagnostic without printing a response
+            # body, request headers, credentials, or arbitrary exception contents.
+            mutation_error = (f" (HTTP {error.code})" if isinstance(error, urllib.error.HTTPError)
+                              else f" ({type(error).__name__})")
+            observed = api.get(route(f"check-runs/{check_id}"))
+        require(matches_response(observed, check_id), "ready update not confirmed" + mutation_error)
+    return check_ids
 
 
 def coordinate(api, number, enabled=False, notification=None):
@@ -285,7 +298,7 @@ def coordinate(api, number, enabled=False, notification=None):
     if not bot(pr):
         gate(api, number, head, "completed", reason="Manual PR: automation ineligible; normal CI/review requirements remain.")
         return "manual PR; auto-merge not requested"
-    check_id = None
+    check_ids = None
     try:
         # Notifications are only wake-ups. Obsolete run events do not overwrite a
         # newer decision; current pending/failure events invalidate readiness.
@@ -306,7 +319,7 @@ def coordinate(api, number, enabled=False, notification=None):
         # Do not assume omitting a terminal check's conclusion reopens it as
         # in_progress. Confirm an explicit failure barrier instead,
         # including when a previous reconciliation published success.
-        check_id = gate(api, number, head, "failure", reason="Awaiting verified full CI and current metadata.")
+        check_ids = gate(api, number, head, "failure", reason="Awaiting verified full CI and current metadata.")
         require(enabled is True, "standby: new auto-merge approvals disabled")
         first = proof(api, number, notification)
         require(first["head"] == head, "head changed before native enable")
@@ -327,15 +340,15 @@ def coordinate(api, number, enabled=False, notification=None):
                         "native enable outcome not confirmed")
         third = proof(api, number, notification)
         same(second, third)
-        gate(api, number, head, "completed", check_id, "Verified full CI, exact current head/base and latest attempt; configured native requirements apply.")
+        gate(api, number, head, "completed", check_ids, "Verified full CI, exact current head/base and latest attempt; configured native requirements apply.")
         return "native auto-merge armed; server owns actual merge"
     except Exception as error:
         reason = "blocked: " + str(error)
         try:
             # An unconfirmed initial POST/PATCH must not lead to a second
             # creation. Cancel independently and let a later read reconcile it.
-            if check_id is not None:
-                gate(api, number, head, "failure", check_id, "Auto-merge rejected: " + str(error))
+            if check_ids is not None:
+                gate(api, number, head, "failure", check_ids, "Auto-merge rejected: " + str(error))
         except Exception as gate_error:
             reason += "; ready update unconfirmed: " + str(gate_error)
         finally:

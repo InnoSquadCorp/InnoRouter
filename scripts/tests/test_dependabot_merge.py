@@ -267,11 +267,11 @@ class DependabotTests(unittest.TestCase):
 
     def test_completed_ready_is_explicitly_failed_before_proof_and_enable(self):
         for prior in ('failure','completed'):
-            api=API();check_id=policy.gate(api,55,HEAD,prior)
+            api=API();check_ids=policy.gate(api,55,HEAD,prior)
             original=api.graphql
             def guarded_graphql(query,variables):
                 if 'enablePullRequestAutoMerge' in query:
-                    check=next(c for c in api.checks if c['id']==check_id)
+                    check=next(c for c in api.checks if c['id'] in check_ids)
                     self.assertEqual((check['status'],check['conclusion']),('completed','failure'))
                 return original(query,variables)
             with mock.patch.object(api,'graphql',side_effect=guarded_graphql):
@@ -282,9 +282,9 @@ class DependabotTests(unittest.TestCase):
             self.assertEqual(len([c for c in api.checks if c.get('name')==policy.READY]),1)
 
     def test_unconfirmed_failure_barrier_never_enables_native_merge(self):
-        api=API();check_id=policy.gate(api,55,HEAD,'completed')
+        api=API();check_ids=policy.gate(api,55,HEAD,'completed')
         api.pr['auto_merge']={'enabled_at':'earlier'}
-        existing=next(c for c in api.checks if c['id']==check_id)
+        existing=next(c for c in api.checks if c['id'] in check_ids)
         with mock.patch.object(api,'mutate',return_value=copy.deepcopy(existing)):
             self.assertIn('ready update not confirmed',policy.coordinate(api,55,True))
         self.assertFalse(any(x[0]=='enable' for x in api.writes))
@@ -331,9 +331,67 @@ class DependabotTests(unittest.TestCase):
         def applied_then_timeout(method,path,payload):
             original(method,path,payload);raise TimeoutError('reply lost')
         with mock.patch.object(api,'mutate',side_effect=applied_then_timeout) as mutation:
-            self.assertEqual(policy.gate(api,55,HEAD,'failure'),999999)
+            self.assertEqual(policy.gate(api,55,HEAD,'failure'),(999999,))
             self.assertEqual(mutation.call_count,1)
         self.assertEqual(api.checks[-1]['conclusion'],'failure')
+
+    def ready_copies(self,api,suites=(7000,7000),conclusion='success'):
+        # When a rerun of the workflow run whose suite holds Ready completes,
+        # GitHub adds a copy with the same external ID to that suite.
+        check_ids=tuple(880000+i for i in range(len(suites)))
+        for check_id,suite in zip(check_ids,suites):
+            api.checks.append({'id':check_id,'name':policy.READY,'head_sha':HEAD,'app':{'id':15368},
+                               'external_id':f'dependabot-policy:55:{HEAD}','check_suite':{'id':suite},
+                               'status':'completed','conclusion':conclusion,
+                               'output':{'title':policy.READY,'summary':'Earlier verdict'}})
+        return check_ids
+
+    def ready_states(self,api,check_ids):
+        return [(c['status'],c['conclusion']) for c in api.checks if c['id'] in check_ids]
+
+    def test_rerun_copies_of_ready_receive_every_bot_update(self):
+        for conclusion in ('success','failure'):
+            api=API();check_ids=self.ready_copies(api,conclusion=conclusion);original=api.graphql
+            def guarded_graphql(query,variables):
+                if 'enablePullRequestAutoMerge' in query:
+                    self.assertEqual(self.ready_states(api,check_ids),[('completed','failure')]*2)
+                return original(query,variables)
+            with mock.patch.object(api,'graphql',side_effect=guarded_graphql):
+                self.assertIn('armed',policy.coordinate(api,55,True))
+            self.assertEqual([x[1] for x in api.writes if x[0]=='PATCH'],[f'check-runs/{i}' for i in check_ids]*2)
+            self.assertFalse(any(x[0]=='POST' and x[1]=='check-runs' for x in api.writes))
+            self.assertEqual(self.ready_states(api,check_ids),[('completed','success')]*2)
+
+    def test_manual_pr_rerun_copies_all_receive_eligibility(self):
+        api=API();api.pr['user']={'login':'human','id':1,'type':'User'};check_ids=self.ready_copies(api)
+        self.assertEqual(policy.coordinate(api,55,False),'manual PR; auto-merge not requested')
+        self.assertEqual([x[1] for x in api.writes if x[0]=='PATCH'],[f'check-runs/{i}' for i in check_ids])
+        self.assertEqual(self.ready_states(api,check_ids),[('completed','success')]*2)
+
+    def test_ready_duplicates_outside_one_suite_fail_closed(self):
+        for suites in ((7000,7001),(7000,None),(None,None)):
+            api=API();api.pr['auto_merge']={'enabled_at':'now'};self.ready_copies(api,suites)
+            self.assertIn('duplicate managed ready checks',policy.coordinate(api,55,True))
+            self.assertFalse(any(x[0] in ('PATCH','POST','enable') for x in api.writes))
+            self.assertIsNone(api.pr['auto_merge'])
+            api=API();api.pr['user']={'login':'human','id':1,'type':'User'};self.ready_copies(api,suites)
+            with self.assertRaisesRegex(policy.Rejected,'duplicate managed ready checks'):
+                policy.coordinate(api,55,False)
+            self.assertFalse(any(x[0]=='PATCH' for x in api.writes))
+
+    def test_every_ready_copy_is_verified_before_any_update(self):
+        api=API();check_ids=self.ready_copies(api);original=api.get
+        def altered(path):
+            observed=original(path)
+            if path.endswith(f'/check-runs/{check_ids[1]}'):observed['external_id']='other'
+            return observed
+        with mock.patch.object(api,'get',side_effect=altered):
+            with self.assertRaisesRegex(policy.Rejected,'unverified ready update target'):
+                policy.gate(api,55,HEAD,'failure')
+        for invalid in (check_ids[0],(),(check_ids[0],check_ids[0]),list(check_ids)):
+            with self.assertRaisesRegex(policy.Rejected,'invalid ready update targets'):
+                policy.gate(api,55,HEAD,'failure',invalid)
+        self.assertFalse(any(x[0]=='PATCH' for x in api.writes))
 
     def test_human_and_spoofed_bot_author_never_auto_merge(self):
         for user in ({'login':'human','id':1,'type':'User'}, {'login':'dependabot[bot]','id':1,'type':'Bot'},
