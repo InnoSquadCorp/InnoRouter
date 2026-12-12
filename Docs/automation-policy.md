@@ -244,6 +244,10 @@ an optional review is therefore a notification, not an automation pause.
 Failed proof or Ready write invalidates readiness and independently cancels any
 verified bot's outstanding native request. An unconfirmed initial check creation
 never causes a second POST; uncertain updates are read back before acceptance.
+When a rerun of the workflow run whose suite holds Ready completes, GitHub
+adds a copy with the same external ID to that suite. Copies in one suite are
+one logical check: each is verified before any update, and every update
+covers all of them. A duplicate in any other suite still fails closed.
 Cancellation failure is surfaced instead of claiming the request was stopped.
 The coordinator's own transport jobs, including unexpanded matrix skips, are
 not CI evidence. They are separated only after API verification of the active
