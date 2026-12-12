@@ -7,19 +7,23 @@ class MergedPRCleanupTests(unittest.TestCase):
  def setUp(self):
   self.repo='Org/Repo';self.rid=10;self.sha='a'*40;self.workflow='.github/workflows/ci.yml'
   pr={'number':42,'state':'closed','merged':True,'head':{'sha':self.sha},'base':{'repo':{'id':self.rid}}}
-  self.event={'action':'closed','number':42,'repository':{'full_name':self.repo,'id':self.rid},'pull_request':pr}
-  self.run={'id':123,'run_attempt':2,'repository':self.event['repository'],'event':'pull_request','status':'in_progress','conclusion':None,'head_sha':self.sha,'path':self.workflow,'pull_requests':[copy.deepcopy(pr)]}
- def select(self,run=None):return p.select(self.event,[run or self.run],self.repo,self.rid,{self.workflow})
+  # Every field is what the executor reads from the API; no event payload.
+  self.subject={'number':42,'repository':{'full_name':self.repo,'id':self.rid},'pull_request':pr}
+  self.run={'id':123,'run_attempt':2,'repository':self.subject['repository'],'event':'pull_request','status':'in_progress','conclusion':None,'head_sha':self.sha,'path':self.workflow,'pull_requests':[copy.deepcopy(pr)]}
+ def select(self,run=None):return p.select(self.subject,[run or self.run],self.repo,self.rid,{self.workflow})
  def test_merged_pending_validation_is_dry_run_candidate(self):
   for status in p.PENDING:
    self.run['status']=status;result=self.select();self.assertEqual(len(result['candidates']),1);self.assertTrue(result['dry_run']);self.assertFalse(result['writes_performed'])
- def test_unmerged_or_wrong_webhook_rejects(self):
-  for field,value in [('action','synchronize'),('number',43)]:
-   original=self.event[field];self.event[field]=value
-   with self.assertRaises(ValueError):self.select()
-   self.event[field]=original
-  self.event['pull_request']['merged']=False
+ def test_unmerged_or_wrong_number_rejects(self):
+  self.subject['number']=43
   with self.assertRaises(ValueError):self.select()
+  self.subject['number']=42
+  for field,value in [('merged',False),('state','open')]:
+   original=self.subject['pull_request'][field];self.subject['pull_request'][field]=value
+   with self.assertRaises(ValueError):self.select()
+   self.subject['pull_request'][field]=original
+  for subject in [None,{**self.subject,'repository':{'full_name':'Org/Other','id':self.rid}}]:
+   with self.assertRaises(ValueError):p.select(subject,[self.run],self.repo,self.rid,{self.workflow})
  def test_same_sha_push_manual_workflow_run_preserved(self):
   for event in ['push','workflow_dispatch','workflow_run','pull_request_target','merge_group']:
    self.run['event']=event;self.assertEqual(self.select()['candidates'],[])
@@ -31,7 +35,7 @@ class MergedPRCleanupTests(unittest.TestCase):
    run=copy.deepcopy(self.run);run[field]=value;self.assertEqual(self.select(run)['candidates'],[])
  def test_release_publish_and_stateful_allowlist_rejected(self):
   for path in ['release.yml','docs-publish.yml','deploy.yml','perf-history.yml','dependabot-auto-merge.yml']:
-   with self.assertRaises(ValueError):p.select(self.event,[self.run],self.repo,self.rid,{'.github/workflows/'+path})
+   with self.assertRaises(ValueError):p.select(self.subject,[self.run],self.repo,self.rid,{'.github/workflows/'+path})
  def test_completed_and_cancelled_preserved(self):
   for conclusion in ['success','failure','cancelled','skipped']:
    self.run.update(status='completed',conclusion=conclusion);self.assertEqual(self.select()['candidates'],[])
@@ -39,7 +43,7 @@ class MergedPRCleanupTests(unittest.TestCase):
   run=copy.deepcopy(self.run);run['pull_requests'][0]['head']['sha']='c'*40;self.assertEqual(self.select(run)['candidates'],[])
   run=copy.deepcopy(self.run);del run['run_attempt'];self.assertEqual(self.select(run)['candidates'],[])
  def test_duplicate_inventory_rejects(self):
-  with self.assertRaises(ValueError):p.select(self.event,[self.run,self.run],self.repo,self.rid,{self.workflow})
+  with self.assertRaises(ValueError):p.select(self.subject,[self.run,self.run],self.repo,self.rid,{self.workflow})
  def test_repo_workflow_proposal_is_narrow_and_resolves(self):
   import json
   scripts=Path(__file__).resolve().parents[1];root=scripts.parent
@@ -49,7 +53,11 @@ class MergedPRCleanupTests(unittest.TestCase):
   self.assertTrue(allowed);self.assertEqual(allowed,sorted(set(allowed)))
   for path in allowed:self.assertTrue((root/path).is_file());self.assertIsNone(p.PROTECTED.search(path))
   self.assertFalse(set(allowed)&set(config['always_preserved_workflows']))
- def test_no_foreign_base_or_webhook_authorization(self):
-  self.event['pull_request']['base']['repo']['id']=99
+ def test_timestamps_must_be_timezone_aware(self):
+  self.assertEqual(p.timestamp('2026-01-02T00:00:00Z').utcoffset().total_seconds(),0)
+  for value in [None,'2026-01-02T00:00:00','yesterday']:
+   with self.assertRaises(ValueError):p.timestamp(value)
+ def test_no_foreign_base_authorization(self):
+  self.subject['pull_request']['base']['repo']['id']=99
   with self.assertRaises(ValueError):self.select()
 if __name__=='__main__':unittest.main()

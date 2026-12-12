@@ -232,6 +232,20 @@ class AutomationContracts(unittest.TestCase):
         self.assertNotIn('git tag ',release)
         self.assertIn('Candidate Required',release)
 
+    def test_no_workflow_triggers_on_pull_request_target(self):
+        # Since 2026-12-02 GitHub blocks pull_request_target on public
+        # repositories by default. A blocked run still leaves a check suite
+        # that ends startup_failure, and none of the workflow's work happens.
+        paths=sorted((ROOT/'.github/workflows').glob('*.y*ml'))
+        definitions=json.loads(subprocess.check_output(['ruby','-ryaml','-rjson','-e',
+            'puts ARGV.map { |path| YAML.safe_load(File.read(path)) }.to_json',*map(str,paths)],text=True))
+        self.assertEqual(len(definitions),len(paths))
+        for path,definition in zip(paths,definitions):
+            # Ruby's YAML 1.1 loader reads a workflow's `on` key as true.
+            triggers=definition['true'] if 'true' in definition else definition['on']
+            names={triggers} if isinstance(triggers,str) else set(triggers)
+            self.assertNotIn('pull_request_target',names,path.name)
+
     def test_transition_dependency_evaluator_is_fail_closed(self):
         policy=load('ci-policy')
         plan=policy.make_plan('pull_request',{'action':'opened','pull_request':{'labels':[]}},['README.md'])
