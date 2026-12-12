@@ -1,7 +1,7 @@
 # Maintainer guide
 
 InnoRouter is a macro-first typed navigation framework for SwiftUI.
-The current source targets 7.0.1; see README.md for publication status.
+The current source targets 7.1.0; see README.md for publication status.
 
 ## Public contract
 
