@@ -247,7 +247,8 @@ never causes a second POST; uncertain updates are read back before acceptance.
 When a rerun of the workflow run whose suite holds Ready completes, GitHub
 adds a copy with the same external ID to that suite. Copies in one suite are
 one logical check: each is verified before any update, and every update
-covers all of them. A duplicate in any other suite still fails closed.
+covers all of them. An unconfirmed copy is reported only after every copy
+has been attempted once. A duplicate in any other suite still fails closed.
 Cancellation failure is surfaced instead of claiming the request was stopped.
 The coordinator's own transport jobs, including unexpanded matrix skips, are
 not CI evidence. They are separated only after API verification of the active
@@ -256,6 +257,11 @@ run/attempt, Actions app, check suite, job/check URL and exact job name. An
 unexpanded matrix must be an empty terminal skip. Other failed, skipped or
 pending checks continue to block; display names alone never grant an exception.
 Only heads created before the PR-target trigger was removed carry these jobs.
+The one other exception is CodeRabbit: GitHub App 347564 posts a check named
+"CodeRabbit" on every PR and finishes it skipped on Dependabot PRs ("bot user
+not eligible for review"). Only that app with that exact name may finish
+skipped, judged by its newest check. A pending, neutral or failed CodeRabbit
+check and every other skipped additional check still block.
 
 The API can redact `bypass_actors` for a token without Administration write.
 Missing data is not an empty-list audit. Activation requires an owner audit of
