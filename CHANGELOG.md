@@ -6,6 +6,8 @@ are bare semver (no leading `v`).
 
 ## Unreleased
 
+## 7.1.0 - 2026-12-13
+
 Every change below is additive or a fix. No public symbol was removed; six
 existing initializers gained a defaulted parameter, which keeps every call
 compiling (a reference that spells out an initializer's full argument labels

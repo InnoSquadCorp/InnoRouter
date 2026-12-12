@@ -12,19 +12,19 @@
 - **Восстановление, тесты, инспекция.** Восстановление состояния и история, `RouterTestStore` без хоста и Inspector со скрытыми payload.
 - **Готов к работе с агентами.** В комплекте [навык для Claude Code и Codex](skills/README.md), который знакомит агентов с актуальным API.
 
-Руководство описывает **7.0.1**, [опубликованную 16 октября 2026 года (UTC)](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.0.1). Исторические отчёты сохраняют исходную версию и привязку к коммиту.
+Руководство описывает **7.1.0**. Публикация ожидается до появления релиза по ссылке ниже; предыдущая стабильная версия — [7.0.1](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.0.1), опубликованная 16 октября 2026 года (UTC). Исторические отчёты сохраняют исходную версию и привязку к коммиту.
 
-[Release 7.0.1](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.0.1) · [Swift Package Index](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter)
+[Release 7.1.0](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.1.0) · [Swift Package Index](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter)
 
 ## Требования и установка
 
 - Swift 6.3+ (`swift-tools-version: 6.3`)
 - iOS / iPadOS / Mac Catalyst 18+, macOS 15+, tvOS 18+, watchOS 11+, visionOS 2+
 
-Добавьте зависимость и продукт в соответствующие массивы Package.swift. `from:` разрешает совместимые обновления 7.x; `exact: "7.0.1"` фиксирует версию. Обычное приложение импортирует `InnoRouter`; `InnoRouterTesting` и `InnoRouterInspector` подключаются дополнительно.
+Добавьте зависимость и продукт в соответствующие массивы Package.swift. `from:` разрешает совместимые обновления 7.x; `exact: "7.1.0"` фиксирует версию. Обычное приложение импортирует `InnoRouter`; `InnoRouterTesting` и `InnoRouterInspector` подключаются дополнительно.
 
 ```swift skip package-manifest-fragment
-.package(url: "https://github.com/InnoSquadCorp/InnoRouter.git", from: "7.0.1")
+.package(url: "https://github.com/InnoSquadCorp/InnoRouter.git", from: "7.1.0")
 
 .product(name: "InnoRouter", package: "InnoRouter")
 ```
@@ -179,8 +179,8 @@ try await router.finishPresentation(request, returning: true)
 
 6.x → 7 нарушает совместимость: drafts состояния, throwing-настройка, фиксированные декларации host, конечные бюджеты, поколения авторизации и результаты с ограниченным временем жизни. Из 5.x также нужно заменить независимые stores/intents и удалённые отдельные продукты. Не переносите архивные API в текущее приложение. Исторический индекс сохраняет все семь языков.
 
-- [Release 7.0.1](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.0.1)
-- [DocC 7.0.1](https://innosquadcorp.github.io/InnoRouter/7.0.1/)
+- [Release 7.1.0](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.1.0)
+- [DocC 7.1.0](https://innosquadcorp.github.io/InnoRouter/7.1.0/)
 - [6.x → 7](Sources/InnoRouterUmbrella/InnoRouter.docc/Articles/Migrating-To-InnoRouter-7.md)
 - [5.x → 6](Sources/InnoRouterUmbrella/InnoRouter.docc/Articles/Migrating-To-InnoRouter-6.md)
 - [Historical translations / 과거 번역 / traducciones históricas / historische Übersetzungen / 历史译本 / 過去の翻訳 / исторические переводы](Docs/Archive/README-translations.md)
