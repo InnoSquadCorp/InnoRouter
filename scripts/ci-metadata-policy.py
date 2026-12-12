@@ -72,6 +72,12 @@ def partition(api, runs, *, repository, repository_id, workflow_id, number, head
             jobs = api.pages(route + f"actions/runs/{run['id']}/attempts/{attempt}/jobs", 'jobs')
             jobs, excluded = managed.validation_jobs(api, jobs, {**run, 'run_attempt': attempt}, repository, head, number)
             managed_ids.update(excluded)
+            if not jobs and attempt < run['run_attempt']:
+                # An earlier attempt that created no job (GitHub can cancel a
+                # queued attempt first) executed nothing. A check it could have
+                # left in this suite still fails the association below, and the
+                # latest attempt still needs the complete metadata inventory.
+                continue
             names = [j.get('name') for j in jobs]
             require(len(names) == len(set(names)) and set(names) in INVENTORIES,
                     'missing, extra or validation-named metadata job')
