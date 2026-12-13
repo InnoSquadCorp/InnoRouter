@@ -12,7 +12,7 @@
 - **復元・テスト・観察が可能。** 状態の復元と履歴、ホストなしで動く `RouterTestStore`、payload を伏せる Inspector を提供します。
 - **コーディングエージェント対応。** 同梱の [Claude Code・Codex スキル](skills/README.md) がエージェントに現在の API を伝えます。
 
-このガイドは **7.1.0** を対象とします。以下のリリースが公開されるまでは準備段階です。以前の安定版は 2026 年 10 月 16 日（UTC）公開の [7.0.1](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.0.1) です。過去の検証記録は元のバージョンとコミットの範囲を保持します。
+このガイドは、[2026 年 12 月 13 日（UTC）に正式公開された **7.1.0**](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.1.0) を対象とします。過去の検証記録は元のバージョンとコミットの範囲を保持します。
 
 [Release 7.1.0](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.1.0) · [Swift Package Index](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter)
 

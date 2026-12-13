@@ -12,7 +12,7 @@
 - **可恢复、可测试、可观察。** 状态恢复与历史记录、无需宿主即可运行的 `RouterTestStore`，以及隐藏 payload 的 Inspector。
 - **面向编码代理。** 附带的 [Claude Code 与 Codex 技能](skills/README.md) 向代理说明当前 API。
 
-本指南面向 **7.1.0**。在下方版本正式发布之前，发布仍处于准备阶段。上一稳定版是 2026 年 10 月 16 日（UTC）发布的 [7.0.1](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.0.1)。历史验证记录保留原有版本和提交范围。
+本指南面向[于 2026 年 12 月 13 日（UTC）正式发布的 **7.1.0**](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.1.0)。历史验证记录保留原有版本和提交范围。
 
 [Release 7.1.0](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.1.0) · [Swift Package Index](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter)
 

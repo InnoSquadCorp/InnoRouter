@@ -12,7 +12,7 @@ Typsichere, makrobasierte Navigation für SwiftUI: ein Routen-Enum, ein rekursiv
 - **Wiederherstellbar, testbar, inspizierbar.** Zustandswiederherstellung und Verlauf, `RouterTestStore` ohne Host und ein Inspector mit geschwärzten Payloads.
 - **Bereit für Coding-Agents.** Ein mitgelieferter [Skill für Claude Code und Codex](skills/README.md) vermittelt Agents die aktuelle API.
 
-Dieser Leitfaden beschreibt **7.1.0**. Die Veröffentlichung steht aus, bis der unten verlinkte Release verfügbar ist; die vorherige stabile Version ist [7.0.1](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.0.1), veröffentlicht am 16. Oktober 2026 (UTC). Historische Prüfberichte behalten ihre ursprüngliche Version und ihren Commit-Bezug.
+Dieser Leitfaden beschreibt **7.1.0**, [veröffentlicht am 13. Dezember 2026 (UTC)](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.1.0). Historische Prüfberichte behalten ihre ursprüngliche Version und ihren Commit-Bezug.
 
 [Release 7.1.0](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.1.0) · [Swift Package Index](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter)
 

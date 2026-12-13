@@ -12,7 +12,7 @@ Macro-first, typed navigation for SwiftUI. One route enum, one recursive state t
 - **Restorable, testable, inspectable.** State restoration and history, `RouterTestStore` without a host, and a payload-redacted Inspector.
 - **Ready for coding agents.** A bundled [Claude Code and Codex skill](skills/README.md) teaches agents the current API.
 
-This guide targets **7.1.0**. Publication is pending until the release linked below is available; the previous stable release is [7.0.1](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.0.1), published October 16, 2026 (UTC). Historical validation reports retain their original version and commit scope.
+This guide targets **7.1.0**, [published December 13, 2026 (UTC)](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.1.0). Historical validation reports retain their original version and commit scope.
 
 [Release 7.1.0](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.1.0) · [Swift Package Index](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter)
 
