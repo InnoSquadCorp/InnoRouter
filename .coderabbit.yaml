@@ -1,48 +1,22 @@
-# CodeRabbit Configuration for InnoFlow
-# See https://docs.coderabbit.ai for more options
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit configuration for InnoRouter.
+# CodeRabbit ignores keys the schema above does not define, so a key that is
+# not in it has no effect.
 
-# Language settings
-language: ko-KR  # 한국어로 리뷰 및 응답
+# Reviews and replies are written in Korean.
+language: ko-KR
 
-# Review settings
 reviews:
-  # Review style: 'chill' (friendly) or 'assertive' (strict)
+  # One of 'quiet', 'chill' or 'assertive'.
   profile: chill
-  
-  # Add high-level summary to PR description
+
+  # Add a high-level summary to the PR description.
   high_level_summary: true
-  
-  # Review comment style
-  comment_mode: concise  # 'concise' or 'verbose'
-  
-  # Paths to ignore
-  ignore:
-    - "**/*.xcodeproj/**"
-    - "**/*.xcworkspace/**"
-    - "**/xcuserdata/**"
-    # Examples directory는 리뷰에서 제외 (선택사항)
-    # - "Examples/**"
-  
-  # Paths to focus on
-  focus:
-    - "Sources/**"
-    - "Tests/**"
-    - "Package.swift"
-  
-  # Review categories to enable
-  review_categories:
-    - security
-    - performance
-    - best_practices
-    - code_quality
-    - documentation
-    - testing
 
-# Chat settings (for PR comments)
+  # No path_filters: every tracked file is reviewed. The Xcode project and
+  # workspace files hold the platform test schemes and the native probe's
+  # dependency pins, and Git already ignores xcuserdata.
+
 chat:
-  # Enable chat in PR comments
-  enabled: true
-  
-  # Auto-reply to comments
+  # Reply to PR comments without requiring a mention.
   auto_reply: true
-

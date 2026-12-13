@@ -37,9 +37,22 @@ mkdir -p "$PROBE_ROOT/.build"
 PROBE_LOG_DIR="$(mktemp -d "$PROBE_ROOT/.build/native-$platform.XXXXXX")"
 PROBE_DERIVED="$PROBE_ROOT/.build/derived-$platform"
 echo "Native evidence: $PROBE_LOG_DIR"
+build_status=0
 xcodebuild -project "$PROBE_ROOT/NativeSceneSmoke.xcodeproj" -scheme "$scheme" \
   -configuration Debug -destination "id=$device" -derivedDataPath "$PROBE_DERIVED" \
-  CODE_SIGNING_ALLOWED=NO build > "$PROBE_LOG_DIR/build.log" 2>&1
+  CODE_SIGNING_ALLOWED=NO build > "$PROBE_LOG_DIR/build.log" 2>&1 || build_status=$?
+if [[ "$build_status" -ne 0 ]]; then
+  # The build writes only to build.log, so without this a failed build ends the
+  # probe with an exit code and no message.
+  {
+    echo "Native $marker probe build failed with exit code $build_status; see $PROBE_LOG_DIR/build.log"
+    echo "Errors in build.log:"
+    grep -F 'error:' "$PROBE_LOG_DIR/build.log" | head -n 20 || true
+    echo "Last lines of build.log:"
+    tail -n 30 "$PROBE_LOG_DIR/build.log" || true
+  } >&2
+  exit "$build_status"
+fi
 xcrun simctl install "$device" "$PROBE_DERIVED/Build/Products/Debug-$sdk/$scheme.app"
 python3 - "$device" "$bundle" "$PROBE_LOG_DIR/runtime.log" "$platform" "$PROBE_DERIVED/Build/Products/Debug-$sdk/$scheme.app" "$scheme" "$DEVICE_DATA_PATH" "$mode" <<'PY'
 from pathlib import Path

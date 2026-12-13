@@ -49,9 +49,11 @@ struct TabRestorationConsumerTests {
         do {
             _ = try RouterTabHost(store: store, catalog: catalog)
             Issue.record("A strict renderer must not silently adopt a preservation contract")
-        } catch let failure as RouterHostValidationFailure {
-            #expect(failure.code == .rendererMismatch)
-            #expect(failure.scope == .root)
+        } catch {
+            // The initializer throws `RouterHostValidationFailure` only, so
+            // `error` already has that type.
+            #expect(error.code == .rendererMismatch)
+            #expect(error.scope == .root)
         }
         #expect(store.revision == 1)
         let testStore = RouterTestStore<R>()
