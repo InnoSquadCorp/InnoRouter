@@ -10,7 +10,7 @@ A title is a candidate, not evidence. The merge parents, both trees, the run's
 own workflow references, the complete job, step and check inventory and the
 latest attempt are all read back. Anything missing, ambiguous, stale or changed
 proves nothing, and every gate then runs as it did before. All transport is
-read-only and bounded.
+read-only and bounded, per request and as a whole.
 """
 import argparse
 from datetime import datetime, timedelta, timezone
@@ -20,6 +20,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import time
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
@@ -62,6 +63,14 @@ MAX_AGE = timedelta(hours=24)
 # Runs of one pull request event are created together; observed within 1s.
 SAME_EVENT = timedelta(seconds=120)
 LIMIT = 8_000_000
+REQUEST_TIMEOUT = 30
+# A proof reads about 60 responses, normally in about 30 seconds. CI Plan stops
+# after 5 minutes, before it could record anything, so the lookup gives up well
+# before that and every gate runs; a proof finished within it is used as it is.
+BUDGET = timedelta(minutes=2)
+# CI Required repeats the proof within its own 10-minute limit. Past this
+# budget the evidence is not proven again, and CI Required fails closed.
+REPROOF_BUDGET = timedelta(minutes=5)
 
 
 class Ineligible(ValueError):
@@ -94,18 +103,29 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 class API:
-    """Read-only, bounded and scoped to this repository."""
+    """Read-only, bounded and scoped to this repository.
 
-    def __init__(self, token):
-        self.token = token
+    With a budget, no request starts once it is spent, and no request waits
+    longer than what is left of it.
+    """
+
+    def __init__(self, token, budget=None, clock=time.monotonic):
+        self.token, self.clock = token, clock
+        self.budget = None if budget is None else budget.total_seconds()
+        self.deadline = None if budget is None else clock() + self.budget
 
     def get(self, route):
         require(route.startswith(ROUTE) and not any(c in route for c in '\r\n '), 'foreign API route')
+        timeout = REQUEST_TIMEOUT
+        if self.deadline is not None:
+            left = self.deadline - self.clock()
+            require(left > 0, f'the proof did not finish within its {self.budget:g}-second time budget')
+            timeout = min(timeout, left)
         request = Request('https://api.github.com/' + route,
                           headers={'Authorization': 'Bearer ' + self.token,
                                    'Accept': 'application/vnd.github+json',
                                    'X-GitHub-Api-Version': '2022-11-28'})
-        with build_opener(NoRedirect).open(request, timeout=30) as response:
+        with build_opener(NoRedirect).open(request, timeout=timeout) as response:
             payload = response.read(LIMIT + 1)
         require(len(payload) <= LIMIT, 'oversized GitHub response')
         return json.loads(payload)
@@ -365,7 +385,7 @@ def main():
     document, main_merge = {'reuse': None}, True
     try:
         event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-        document['reuse'] = record = prove(API(os.environ.get('GH_TOKEN', '')),
+        document['reuse'] = record = prove(API(os.environ.get('GH_TOKEN', ''), budget=BUDGET),
                                            os.environ.get('GITHUB_EVENT_NAME'), event, os.environ)
         message = (f"Verified-tree reuse: tree {record['tree']} already passed {', '.join(record['jobs'])} "
                    f"in pull request {record['pr']} (CI run {record['run']}, attempt {record['attempt']}).")

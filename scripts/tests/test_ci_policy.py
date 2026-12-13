@@ -372,7 +372,8 @@ class VerifiedTreeReuseTests(unittest.TestCase):
         plan = policy.make_plan(*MAIN, [], reuse=record())
 
         class Proof:
-            API = staticmethod(lambda token: ("api", token))
+            API = staticmethod(lambda token, budget: ("api", token, budget))
+            REPROOF_BUDGET = "re-proof budget"
             calls = []
 
             def prove(self, api, event_name, event, env, check_age=True):
@@ -389,11 +390,14 @@ class VerifiedTreeReuseTests(unittest.TestCase):
             with mock.patch.dict(os.environ, env), mock.patch.object(policy, "verified_tree", return_value=proof):
                 proof.result = record()
                 policy.verify_reuse(plan)
-                # CI Required runs after main's own jobs; identity, not age, is rechecked.
-                self.assertEqual(proof.calls, [(("api", "token"), "push", MAIN[1], False)])
+                # CI Required runs after main's own jobs; identity, not age, is
+                # rechecked, within CI Required's own time budget.
+                self.assertEqual(proof.calls, [(("api", "token", "re-proof budget"), "push", MAIN[1], False)])
                 for changed in [{**record(), "attempt": 2}, {**record(), "run": 11}, record(["core"]),
                                 {**record(), "runs": []}, {**record(), "tree": "f" * 40}, None,
                                 ValueError("latest validation of this head has not succeeded"),
+                                ValueError("the proof did not finish within its 300-second time budget"),
+                                TimeoutError("timed out"),
                                 OSError("network"), KeyError("tree"), AttributeError("get"), TypeError("x")]:
                     proof.result = changed
                     with self.subTest(changed=changed), self.assertRaises(ValueError):

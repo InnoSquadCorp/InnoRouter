@@ -91,10 +91,18 @@ following do:
 
 Missing, ambiguous, stale or changed evidence means no reuse. A base that moved
 after the validation, a merge commit or rebase merge, a fork, a second pull
-request or a manual run on the same head, a failed or unfinished latest run and
-an API error all leave main with its full validation. If the evidence changes
-between the plan and **CI Required**, for example through a rerun, **CI
-Required** fails; rerun every job so that the plan is made again.
+request or a manual run on the same head, a failed or unfinished latest run, an
+API error and a lookup that runs out of time all leave main with its full
+validation. If the evidence changes between the plan and **CI Required**, for
+example through a rerun, **CI Required** fails; rerun every job so that the plan
+is made again.
+
+Both reads end before the job that runs them reaches its limit, because a job
+cancelled at its limit records no plan or no verdict at all. The lookup gets two
+of CI Plan's five minutes; past that, every gate runs. **CI Required** gets five
+of its ten minutes on main for the repeated proof; past that, it fails as it does
+for changed evidence. No request starts once a budget is spent, and none waits
+longer than what is left of it or than 30 seconds.
 
 A reused gate produces nothing on main. The DocC preview, performance report and
 test evidence of that tree are the artifacts of the pull request's runs.

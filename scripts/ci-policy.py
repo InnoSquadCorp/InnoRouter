@@ -60,8 +60,8 @@ def verify_reuse(plan):
         event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
         proof = verified_tree()
         try:
-            current = proof.prove(proof.API(os.environ["GH_TOKEN"]), os.environ["GITHUB_EVENT_NAME"],
-                                  event, os.environ, check_age=False)
+            current = proof.prove(proof.API(os.environ["GH_TOKEN"], budget=proof.REPROOF_BUDGET),
+                                  os.environ["GITHUB_EVENT_NAME"], event, os.environ, check_age=False)
         except Exception as error:
             raise ValueError(f"verified-tree evidence no longer holds: {error}") from error
         if current != plan["reuse"]:

@@ -264,9 +264,15 @@ swift test --jobs 2 --no-parallel
 If you regenerate `Baselines/PublicAPI`, do it with the same pinned
 toolchain used in CI. The symbol-graph baseline gate is intentionally
 toolchain-sensitive. The local `--platforms=all` probe is compile-only;
-it does not execute platform tests. Confirm the GitHub `platforms`
-workflow is green for the release commit. The release workflow invokes
-that same reusable gate again before it publishes anything.
+it does not execute platform tests. The platform evidence for the release
+commit is its candidate run of `release.yml` (`publish=false`): confirm that
+`Apple platform gates / Platforms Required` and **Candidate Required** are
+green there. Main's own `CI` run for that commit may show the platforms gate
+as skipped, because main does not repeat a gate that the merged pull request
+already passed on the identical tree (see
+[verified-tree reuse](Docs/automation-policy.md#verified-tree-reuse-on-main)).
+The publication run invokes the same reusable gate again before it publishes
+anything.
 
 The native scene probe requires a logged-in macOS GUI session. It exercises
 real SwiftUI window closure/restoration through allow, reject, and cancellation,
@@ -373,8 +379,10 @@ versioned changelog.
 - `Examples/` still match current human-facing API usage.
 - `ExamplesSmoke/` still compile and cover the same surface.
 - All `.docc` catalogs build locally.
-- GitHub `platforms` workflow is green for the release commit. The local
-  `./scripts/principle-gates.sh --platforms=all` probe is compile-only.
+- The release commit's candidate run of `release.yml` (`publish=false`) has a
+  green `Apple platform gates / Platforms Required`. Main's `CI` run for that
+  commit may show the platforms gate as skipped by verified-tree reuse. The
+  local `./scripts/principle-gates.sh --platforms=all` probe is compile-only.
 - Macro, canonical store, deep-link, testing, and inspector docs reflect current symbols.
 - Release notes links point to the current README, RELEASING guide, and DocC portal.
 - `xcode-version` in `principle-gates.yml`, `platforms.yml`,

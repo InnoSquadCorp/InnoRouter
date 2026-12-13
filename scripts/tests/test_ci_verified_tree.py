@@ -669,5 +669,143 @@ class Lookup(unittest.TestCase):
             Endless('token').pages(ROUTE + f'commits/{MAIN}/pulls')
 
 
+REAL_API = proof.API
+
+
+class Frozen(datetime):
+    """The lookup's own clock reads the moment the World was built for."""
+
+    @classmethod
+    def now(cls, tz=None):
+        return NOW
+
+
+class Network:
+    """The real transport serving a World, on a clock that each request advances.
+
+    A request slower than its timeout fails when the timeout expires, as a
+    socket would.
+    """
+
+    def __init__(self, world, seconds):
+        self.world, self.seconds, self.now, self.timeouts = world, seconds, 0.0, []
+
+    def clock(self):
+        return self.now
+
+    def api(self, token, budget=None):
+        return REAL_API(token, budget, clock=self.clock)
+
+    def opener(self, *handlers):
+        assert handlers == (proof.NoRedirect,), handlers
+        return self
+
+    def open(self, request, timeout):
+        assert request.get_method() == 'GET' and request.data is None
+        assert 0 < timeout <= proof.REQUEST_TIMEOUT, timeout
+        self.timeouts.append(timeout)
+        self.now += min(self.seconds, timeout)
+        if self.seconds > timeout:
+            raise TimeoutError('timed out')
+        route, _, query = request.full_url.removeprefix('https://api.github.com/').partition('?')
+        params = [item for item in query.split('&') if item]
+        rest = [item for item in params if not item.startswith(('per_page=', 'page='))]
+        route += '?' + '&'.join(rest) if rest else ''
+        if rest == params:
+            payload = self.world.get(route)
+        else:
+            key = None if route.endswith('/pulls') else 'jobs' if route.endswith('/jobs') else 'workflow_runs'
+            items = self.world.pages(route, key) if 'page=1' in params else []
+            payload = items if key is None else {'total_count': len(items), key: items}
+        return io.BytesIO(json.dumps(payload).encode())
+
+
+class TimeBudget(unittest.TestCase):
+    """CI Plan stops after 5 minutes, before it could record anything, so the
+    lookup must end inside it; CI Required must end its repeated proof too."""
+
+    def lookup(self, seconds, world=None):
+        network = Network(world or World(), seconds)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'event.json').write_text(json.dumps(World().push()))
+            env = {**World.env, 'GITHUB_EVENT_NAME': 'push', 'GITHUB_EVENT_PATH': str(root / 'event.json'),
+                   'GITHUB_STEP_SUMMARY': str(root / 'summary.md'), 'GH_TOKEN': 'token'}
+            with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(proof, 'API', network.api), \
+                    mock.patch.object(proof, 'build_opener', network.opener), \
+                    mock.patch.object(proof, 'datetime', Frozen), \
+                    mock.patch('sys.argv', ['find', 'find', '--output', str(root / 'reuse.json')]), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                code = proof.main()
+            return code, json.loads((root / 'reuse.json').read_text()), (root / 'summary.md').read_text(), network
+
+    def test_no_request_starts_after_the_budget_and_none_outlives_it(self):
+        network = Network(World(), 25)
+        api = REAL_API('token', timedelta(seconds=120), clock=network.clock)
+        with mock.patch.object(proof, 'build_opener', network.opener):
+            for _ in range(4):
+                self.assertEqual(api.get(ROUTE + 'pulls/101')['number'], 101)
+            with self.assertRaises(TimeoutError):
+                api.get(ROUTE + 'pulls/101')
+            with self.assertRaisesRegex(ValueError, 'within its 120-second time budget'):
+                api.get(ROUTE + 'pulls/101')
+        self.assertEqual((network.timeouts, network.now), ([30, 30, 30, 30, 20], 120))
+        # Without a budget, only each request is bounded.
+        network = Network(World(), 25)
+        with mock.patch.object(proof, 'build_opener', network.opener):
+            api = REAL_API('token', clock=network.clock)
+            for _ in range(6):
+                api.get(ROUTE + 'pulls/101')
+        self.assertEqual(network.timeouts, [proof.REQUEST_TIMEOUT] * 6)
+
+    def test_a_proof_finished_within_the_budget_is_used_as_it_is(self):
+        for shape in (dict(), dict(aggregate=True, release=True)):
+            with self.subTest(**shape):
+                code, document, summary, network = self.lookup(0.5, World(**shape))
+                self.assertEqual((code, document), (0, dict(reuse=World(**shape).prove())))
+                self.assertIn('Verified-tree reuse', summary)
+                # Every response went through the real transport, each with its full timeout.
+                self.assertGreater(len(network.timeouts), 30)
+                self.assertEqual(set(network.timeouts), {proof.REQUEST_TIMEOUT})
+                self.assertLess(network.now, proof.BUDGET.total_seconds())
+
+    def test_a_lookup_past_its_budget_runs_every_gate_and_ends_in_time(self):
+        budget = proof.BUDGET.total_seconds()
+        # Requests that end exactly on the budget, then one that would cross it.
+        for seconds, reason in ((5, f'the proof did not finish within its {budget:g}-second time budget'),
+                                (7, 'timed out')):
+            with self.subTest(seconds=seconds):
+                code, document, summary, network = self.lookup(seconds)
+                self.assertEqual((code, document['reuse']), (0, None))
+                self.assertIn(reason, document['reason'])
+                self.assertIn('No verified-tree reuse; every gate runs: ' + reason, summary)
+                self.assertEqual(network.now, budget)
+
+    def test_the_required_gate_proves_again_within_its_own_budget(self):
+        spec = importlib.util.spec_from_file_location('ci_policy', ROOT / 'scripts/ci-policy.py')
+        policy = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(policy)
+        plan = policy.make_plan('push', World().push(), [], reuse=World().prove())
+        def reprove(seconds):
+            network = Network(World(), seconds)
+            with tempfile.TemporaryDirectory() as directory:
+                event = Path(directory) / 'event.json'
+                event.write_text(json.dumps(World().push()))
+                env = {**World.env, 'GITHUB_EVENT_NAME': 'push', 'GITHUB_EVENT_PATH': str(event), 'GH_TOKEN': 'token'}
+                with mock.patch.dict(os.environ, env, clear=True), \
+                        mock.patch.object(policy, 'verified_tree', return_value=proof), \
+                        mock.patch.object(proof, 'API', network.api), \
+                        mock.patch.object(proof, 'build_opener', network.opener):
+                    policy.verify_reuse(plan)
+            return network
+        # A speed at which the lookup still finished also lets the repeat finish.
+        self.assertEqual(self.lookup(1.5)[1], dict(reuse=plan['reuse']))
+        self.assertLess(reprove(1.5).now, proof.REPROOF_BUDGET.total_seconds())
+        # Past its own budget the repeat proves nothing, so CI Required fails.
+        budget = proof.REPROOF_BUDGET.total_seconds()
+        with self.assertRaisesRegex(ValueError, f'no longer holds: .*within its {budget:g}-second time budget'):
+            reprove(6)
+
+
 if __name__ == '__main__':
     unittest.main()

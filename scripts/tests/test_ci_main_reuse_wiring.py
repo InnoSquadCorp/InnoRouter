@@ -104,6 +104,21 @@ class MainReuseWiring(unittest.TestCase):
         self.assertFalse(adapter.skip_step('CI Plan', find, False))
         self.assertFalse(adapter.skip_step('CI Plan', find, True))
 
+    def test_both_proofs_end_inside_the_jobs_that_run_them(self):
+        # A job past its limit is cancelled: CI Plan then records no plan at
+        # all, and CI Required no verdict. Checkout, planning and the artifact
+        # upload take seconds; a minute is left for them.
+        others = 60
+        plan = self.ci['jobs']['ci-plan']['timeout-minutes'] * 60
+        self.assertLessEqual(proof.BUDGET.total_seconds() + proof.REQUEST_TIMEOUT + others, plan)
+        # CI Required's limit on main, where CI runs the gates (active mode).
+        required = re.fullmatch(r".*\(needs\.ci-plan\.outputs\.active == 'false' && 360 \|\| (\d+)\) \}\}",
+                                self.ci['jobs']['ci-required']['timeout-minutes'])
+        self.assertLessEqual(proof.REPROOF_BUDGET.total_seconds() + proof.REQUEST_TIMEOUT + others,
+                             int(required[1]) * 60)
+        # Whatever the lookup finished in time, the repeat can finish too.
+        self.assertLess(proof.BUDGET, proof.REPROOF_BUDGET)
+
     def test_lookup_and_reproof_have_read_only_tokens(self):
         read = {'contents': 'read', 'actions': 'read', 'checks': 'read', 'pull-requests': 'read'}
         self.assertEqual(self.ci['jobs']['ci-plan']['permissions'], read)
