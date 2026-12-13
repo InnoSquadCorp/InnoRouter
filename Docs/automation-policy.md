@@ -101,8 +101,9 @@ Both reads end before the job that runs them reaches its limit, because a job
 cancelled at its limit records no plan or no verdict at all. The lookup gets two
 of CI Plan's five minutes; past that, every gate runs. **CI Required** gets five
 of its ten minutes on main for the repeated proof; past that, it fails as it does
-for changed evidence. No request starts once a budget is spent, and none waits
-longer than what is left of it or than 30 seconds.
+for changed evidence. Each budget covers the whole proof, a response that
+arrives slowly or not at all included: the proof runs in a thread of its own,
+and the step stops waiting for it when the budget is spent.
 
 A reused gate produces nothing on main. The DocC preview, performance report and
 test evidence of that tree are the artifacts of the pull request's runs.

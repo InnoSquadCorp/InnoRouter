@@ -374,7 +374,11 @@ class VerifiedTreeReuseTests(unittest.TestCase):
         class Proof:
             API = staticmethod(lambda token, budget: ("api", token, budget))
             REPROOF_BUDGET = "re-proof budget"
-            calls = []
+            calls, bounds = [], []
+
+            def within(self, budget, call):
+                self.bounds.append(budget)
+                return call()
 
             def prove(self, api, event_name, event, env, check_age=True):
                 self.calls.append((api, event_name, event, check_age))
@@ -391,8 +395,10 @@ class VerifiedTreeReuseTests(unittest.TestCase):
                 proof.result = record()
                 policy.verify_reuse(plan)
                 # CI Required runs after main's own jobs; identity, not age, is
-                # rechecked, within CI Required's own time budget.
+                # rechecked, and the whole repeat is bounded by CI Required's
+                # own time budget.
                 self.assertEqual(proof.calls, [(("api", "token", "re-proof budget"), "push", MAIN[1], False)])
+                self.assertEqual(proof.bounds, ["re-proof budget"])
                 for changed in [{**record(), "attempt": 2}, {**record(), "run": 11}, record(["core"]),
                                 {**record(), "runs": []}, {**record(), "tree": "f" * 40}, None,
                                 ValueError("latest validation of this head has not succeeded"),
