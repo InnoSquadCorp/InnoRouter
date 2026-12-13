@@ -12,7 +12,7 @@
 - **Восстановление, тесты, инспекция.** Восстановление состояния и история, `RouterTestStore` без хоста и Inspector со скрытыми payload.
 - **Готов к работе с агентами.** В комплекте [навык для Claude Code и Codex](skills/README.md), который знакомит агентов с актуальным API.
 
-Руководство описывает **7.1.0**. Публикация ожидается до появления релиза по ссылке ниже; предыдущая стабильная версия — [7.0.1](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.0.1), опубликованная 16 октября 2026 года (UTC). Исторические отчёты сохраняют исходную версию и привязку к коммиту.
+Руководство описывает **7.1.0**, [опубликованную 13 декабря 2026 года (UTC)](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.1.0). Исторические отчёты сохраняют исходную версию и привязку к коммиту.
 
 [Release 7.1.0](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.1.0) · [Swift Package Index](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter)
 

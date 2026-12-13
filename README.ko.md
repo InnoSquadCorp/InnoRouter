@@ -12,7 +12,7 @@ SwiftUI를 위한 매크로 중심의 타입 안전 내비게이션입니다. �
 - **복원·테스트·관찰 가능.** 상태 복원과 히스토리, 호스트 없이 도는 `RouterTestStore`, payload를 가리는 Inspector를 제공합니다.
 - **코딩 에이전트 지원.** 함께 제공하는 [Claude Code·Codex 스킬](skills/README.md)이 에이전트에게 현재 API를 알려 줍니다.
 
-이 가이드는 **7.1.0**을 대상으로 합니다. 아래 릴리스가 공개되기 전까지는 배포 준비 상태이며, 이전 안정 버전은 2026년 10월 16일(UTC) 공개된 [7.0.1](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.0.1)입니다. 과거 검증 기록은 원래 버전과 커밋 범위를 유지합니다.
+이 가이드는 2026년 12월 13일(UTC) [정식 공개된 **7.1.0**](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.1.0)을 대상으로 합니다. 과거 검증 기록은 원래 버전과 커밋 범위를 유지합니다.
 
 [Release 7.1.0](https://github.com/InnoSquadCorp/InnoRouter/releases/tag/7.1.0) · [Swift Package Index](https://swiftpackageindex.com/InnoSquadCorp/InnoRouter)
 
