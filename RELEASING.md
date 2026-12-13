@@ -289,14 +289,22 @@ an application context unavailable in the hostless SwiftPM runner.
 
 ### CI
 
+`ci.yml`
+
+- runs on pull requests, pushes to `main` and `develop`, the merge queue and
+  manual dispatch, and owns the required `CI Required` verdict
+- calls the workflows below for pushes; on `main` it leaves out a gate that the
+  merged pull request already passed on the identical tree (see the
+  [automation policy](Docs/automation-policy.md#verified-tree-reuse-on-main))
+
 `principle-gates.yml`
 
-- runs on pull requests and pushes to `main` and `develop`
+- runs on pull requests, and through `ci.yml` on pushes to `main` and `develop`
 - validates runtime tests, smoke builds, fail-fast behavior, and documentation gates
 
 `docs-ci.yml`
 
-- runs on pull requests and pushes to `main` and `develop`
+- runs on pull requests, and through `ci.yml` on pushes to `main` and `develop`
 - builds a preview DocC site with `--version preview`
 - uploads the generated static site as an artifact
 

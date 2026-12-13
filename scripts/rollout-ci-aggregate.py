@@ -8,6 +8,7 @@ import sys
 REPO = 'InnoSquadCorp/InnoRouter'
 RULESET = 19074564
 VARIABLE = 'INNOROUTER_CI_AGGREGATE'
+PLAIN_DISPATCH = 'CI validation / workflow_dispatch / refs/heads/main'
 
 
 def api(path, payload=None, method='GET'):
@@ -44,6 +45,9 @@ def proof(get, run_id):
             run.get('event') == 'workflow_dispatch' and run.get('status') == 'completed' and
             run.get('conclusion') == 'success' and run.get('repository', {}).get('full_name') == REPO,
             'a successful aggregate dispatch at the current main SHA is required')
+    # A recovery dispatch may take gates from the merged pull request's own
+    # validation. Only a plain dispatch proves that the aggregate ran them all.
+    require(run.get('display_title') == PLAIN_DISPATCH, 'a plain manual dispatch is required, not a recovery')
     jobs = get(f'actions/runs/{run_id}/attempts/{run["run_attempt"]}/jobs?per_page=100')
     require(jobs.get('total_count') == len(jobs.get('jobs', [])), 'incomplete dispatch job inventory')
     required = [j for j in jobs['jobs'] if j.get('name') == 'CI Required']

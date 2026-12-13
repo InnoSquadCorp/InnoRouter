@@ -31,6 +31,8 @@ jobs:
     if: ${{ !(github.event_name == 'pull_request' && (((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name && github.event.label.name != 'release-validation') || (github.event.action == 'edited' && !github.event.changes.base))) }}
     permissions:
       contents: read
+      actions: read
+      checks: read
       pull-requests: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -54,10 +56,17 @@ jobs:
         run: |
           [[ "$EVENT_REF" == 'refs/heads/main' ]] || { echo 'Recovery must run on main.' >&2; exit 1; }
           python3 -B scripts/dependabot-merge-policy.py verify-post-merge --pr "$MERGED_PR" --expected-sha "$EXPECTED_SHA"
+      # A squash merge onto an unchanged base has the tree its pull request
+      # already validated. Read-only; without proof every gate runs. It always
+      # succeeds, so the step is never a skipped entry in a pull request run.
+      - name: Find pull request validation of this exact tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/ci_verified_tree.py find --output .build/ci-reuse.json
       - name: Plan exact changed paths
         id: plan
         run: |
-          python3 scripts/ci-policy.py plan --event "$GITHUB_EVENT_PATH" --output .build/ci-plan.json
+          python3 scripts/ci-policy.py plan --event "$GITHUB_EVENT_PATH" --reuse-evidence .build/ci-reuse.json --output .build/ci-plan.json
           python3 -B scripts/ci_product_key.py --event "$GITHUB_EVENT_PATH"
 
       - name: Select rollout mode
@@ -65,8 +74,11 @@ jobs:
         env:
           AGGREGATE_ACTIVE: ${{ vars.INNOROUTER_CI_AGGREGATE }}
           EVENT_NAME: ${{ github.event_name }}
+        # Only pull requests still wait for the original workflows during the
+        # rollout. Main runs its gates here, so that a gate the merged pull
+        # request already passed on the identical tree need not start at all.
         run: |
-          if [[ "$AGGREGATE_ACTIVE" == 'true' || "$EVENT_NAME" == 'workflow_dispatch' || "$EVENT_NAME" == 'merge_group' ]]; then
+          if [[ "$AGGREGATE_ACTIVE" == 'true' || "$EVENT_NAME" == 'push' || "$EVENT_NAME" == 'workflow_dispatch' || "$EVENT_NAME" == 'merge_group' ]]; then
             echo 'active=true' >> "$GITHUB_OUTPUT"
           else
             echo 'active=false' >> "$GITHUB_OUTPUT"
@@ -241,6 +253,8 @@ jobs:
           CI_PLAN: ${{ needs.ci-plan.outputs.plan }}
           CI_NEEDS: ${{ toJSON(needs) }}
           ACTIVE: ${{ needs.ci-plan.outputs.active }}
+          # Read-only: a plan that reuses a verified tree is proven again here.
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [[ "$ACTIVE" != 'true' ]]; then
             python3 scripts/evaluate-transition.py
