@@ -11,7 +11,7 @@
 - 모든 fenced block 내용을 비교한다. 코드 fence 언어·본문·삭제, indented/inline code, HTML, DocC directive, front matter 수정은 문서 경량 증명이 아니다
 - Sources/Tests/Examples/consumer/Package/workflow/generator/plugin/unknown 경로와 release metadata는 경량 증명 대상이 아니다
 - diff/UTF-8/파일 모드/파서 검증에 실패하거나 diff가 비면 모든 기존 CI 검증을 선택한다
-- release-validation/Dependabot, main/develop push, merge queue, workflow_dispatch는 기존 전체 검증이다
+- release-validation/Dependabot, main/develop push, merge queue, workflow_dispatch는 기존 전체 검증이다. 단, main 병합은 그 PR이 동일한 트리에서 이미 통과한 게이트를 다시 실행하지 않는다(`Docs/automation-policy.md`의 "Verified-tree reuse on main")
 - aggregate는 계획한 success/skipped만 허용한다. 경량 증명의 base/head와 실제 Git 내용을 다시 읽어 검증한다
 - policy의 독립 read-only Python 검사만 native `parallel`로 묶는다. compiler, SwiftPM `.build`, Xcode DerivedData, codegen, 캐시 쓰기, simulator는 병렬 공유하지 않는다
 - actionlint 1.7.12는 native group을 검증한 후 lint용 임시 serial projection만 읽는다. 원본 workflow는 native YAML이며 광범위한 ignore를 추가하지 않는다

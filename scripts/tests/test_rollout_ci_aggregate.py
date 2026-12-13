@@ -18,6 +18,7 @@ class Transcript:
         self.ref = dict(object=dict(sha=SHA))
         self.run = dict(id=10, head_sha=SHA, head_branch='main', path='.github/workflows/ci.yml',
                         event='workflow_dispatch', status='completed', conclusion='success',
+                        display_title='CI validation / workflow_dispatch / refs/heads/main',
                         repository=dict(full_name=p.REPO), run_attempt=2, check_suite_id=20)
         self.job = dict(id=30, run_id=10, head_sha=SHA, name='CI Required', conclusion='success',
                         check_run_url=f'https://api.github.com/repos/{p.REPO}/check-runs/40',
@@ -93,7 +94,10 @@ class RolloutTests(unittest.TestCase):
                    lambda t: t.job['steps'][2].update(conclusion='success'),
                    lambda t: t.job['steps'][0].update(conclusion='skipped'),
                    lambda t: t.jobs.update(total_count=2), lambda t: setattr(t, 'race_main', True),
-                   lambda t: t.rule.update(enforcement='disabled')]
+                   lambda t: t.rule.update(enforcement='disabled'),
+                   # A recovery dispatch may have reused a pull request's gates.
+                   lambda t: t.run.update(display_title='CI / Dependabot merge #77'),
+                   lambda t: t.run.pop('display_title')]
         for index, change in enumerate(changes):
             with self.subTest(index=index):
                 t = Transcript(); change(t)

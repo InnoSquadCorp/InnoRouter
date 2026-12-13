@@ -10,11 +10,9 @@ on:
         description: Commit or tag to check out
         required: false
         type: string
+  # No push trigger: CI calls this workflow for main, and leaves it out when the
+  # merged pull request already passed it on the identical tree.
   pull_request:
-  push:
-    branches:
-      - main
-      - develop
 
 concurrency:
   group: sanitizers-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.run_id }}${{ (vars.INNO_JOB_CANCELLATION == 'enabled' && github.event_name == 'pull_request') && format('-jobs-{0}-{1}', github.run_id, github.run_attempt) || '' }}

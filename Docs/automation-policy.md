@@ -18,12 +18,15 @@ both rename/copy paths and deleted paths, and fails on missing anchors or malfor
 input. Unknown paths, root manifests/locks, shared scripts and empty diffs select
 all gates. Main, manual, merge queue, `release-validation`, and API-identified
 Dependabot PRs always select every gate. Missing labels do not weaken bot validation.
+The one exception is a main merge whose exact tree its pull request already
+validated; see [Verified-tree reuse on main](#verified-tree-reuse-on-main).
 
 | Changed path on an ordinary PR | Selected checks (policy always runs) |
 | --- | --- |
 | README, ordinary Markdown, Docs | Documentation consistency and compiled code blocks |
 | DocC catalogs, `.spi.yml`, DocC builder | Documentation contracts and DocC site |
 | Dependabot, issue/PR templates, LICENSE, SECURITY | Public operations and policy |
+| `.coderabbit.yaml`, `skills/innorouter/references/support.json` | Policy only: no other gate reads the review-bot configuration, and the support record's only reader in CI is the policy job's consumer-output test |
 | Sources runtime/SwiftUI/Inspector/macros, Plugins, Tests, Examples, ExamplesSmoke | Every gate, including every original protected platform/UI/restoration/coverage/sanitizer/performance/migration check |
 | ConsumerSmoke, NativeSceneSmoke | Principle gates, all platform/Inspector/native scene checks, exact-SHA external consumer |
 | Historical MigrationSmoke | Existing 5.2.1/current migration comparison |
@@ -39,6 +42,80 @@ Platforms Required and Sanitizers Required require every matrix; matrices retain
 contents access and non-persisted checkout credentials. OIDC exists only in the
 main-push Codecov upload job, which consumes the validated coverage artifact.
 No PR or candidate publishes Pages, a tag/Release, or performance history.
+
+## Verified-tree reuse on main
+
+A squash merge onto an unchanged base gives main the tree that the pull
+request's test merge already had. Main does not run a gate again when the latest
+validation of that pull request passed it on that exact tree. Without proof,
+every gate runs as before.
+
+Pushes to main and `develop` run their gates through `CI` alone, in both rollout
+states. The seven original workflows have no `push` trigger, and `CI` calls the
+same reusable implementations, so a gate can be left out before it starts. Pull
+requests still run the original workflows until the aggregate is activated.
+
+**CI Plan** looks the proof up with a read-only token
+(`scripts/ci_verified_tree.py`) and writes the outcome, or the reason for
+running every gate, to the run summary. **CI Required** proves it again from
+the API before it accepts any skip. The proof holds only if all of the
+following do:
+
+- The event is a push of exactly one commit to main, or the coordinator's
+  recovery dispatch naming the merged pull request. A plain manual dispatch and
+  the merge queue always run every gate; dispatch `CI` on main to validate the
+  current commit in full whatever its pull request proved.
+- The commit has one parent and was introduced by exactly one merged pull
+  request from this repository, whose recorded base is that parent.
+- Every `CI` run of the pull request's head names that pull request and that
+  base in its title, and each real validation's test merge has the parents
+  `[base, head]` and the tree of the main commit.
+- The latest real validation succeeded in its latest attempt. The run's own
+  workflow references name that test merge, and its jobs, required steps and
+  checks are the complete expected inventory, attributed to GitHub Actions.
+- While pull requests still run the original workflows, the latest run of each
+  for that head succeeded with its complete job, step and check inventory and
+  was created together with a bound validation run. Those runs name no merge
+  commit, so one from any other event proves nothing.
+- Every job counted as evidence finished at most 24 hours before the lookup,
+  the same bound as a metadata recheck.
+
+| Gate on main | Reused when |
+| --- | --- |
+| Policy | Never |
+| Coverage and its Codecov upload | Never |
+| Exact-SHA external consumer | Never: its subject is the main commit, which no pull request run could name |
+| Documentation contracts | The validation ran it |
+| Principle gates, DocC, sanitizers, performance, migration | The original workflow passed, or the validation ran the gate itself |
+| Platforms | As the row above. Once the aggregate is active, only for a `release-validation` or Dependabot pull request: product-scoped builds may narrow an ordinary pull request's platform builds, and the API does not record whether they did |
+
+Missing, ambiguous, stale or changed evidence means no reuse. A base that moved
+after the validation, a merge commit or rebase merge, a fork, a second pull
+request or a manual run on the same head, a failed or unfinished latest run, an
+API error and a lookup that runs out of time all leave main with its full
+validation. If the evidence changes between the plan and **CI Required**, for
+example through a rerun, **CI Required** fails; rerun every job so that the plan
+is made again.
+
+Both reads end before the job that runs them reaches its limit, because a job
+cancelled at its limit records no plan or no verdict at all. The lookup gets two
+of CI Plan's five minutes; past that, every gate runs. **CI Required** gets five
+of its ten minutes on main for the repeated proof; past that, it fails as it does
+for changed evidence. No request starts once a budget is spent, and none waits
+longer than what is left of it or than 30 seconds.
+
+A reused gate produces nothing on main. The DocC preview, performance report and
+test evidence of that tree are the artifacts of the pull request's runs.
+
+The 7.1.0 release-preparation merge (`27f39be5`) spent 267 macOS runner-minutes
+on a tree its pull request had passed two to six hours earlier. With reuse, the
+same merge runs policy, coverage and the exact-SHA consumer: about 7 macOS
+runner-minutes.
+
+Main's gates are jobs of one `CI` run, so a newer push to main cancels them
+together with the superseded run, as the activated aggregate does for every
+event. Until now the original workflows kept running for a superseded commit
+whose **CI Required** had already been cancelled.
 
 ## Protected-check rollout without duplicate builds
 
@@ -87,7 +164,9 @@ iPadOS/visionOS and Inspector interaction assertions. Confirm the numbers agains
 the actual workflow matrix when changing tests; do not lower a floor to pass CI.
 
 Until `INNOROUTER_CI_AGGREGATE=true`, standalone workflows keep their current
-names and execution. CI Required uses read-only API access to reuse their latest
+names and execution for pull requests. Pushes to main and `develop` already run
+the same reusable implementations through `CI`
+([Verified-tree reuse on main](#verified-tree-reuse-on-main)). CI Required uses read-only API access to reuse their latest
 successful original workflow runs at the exact PR head, verifies PR/base/test-merge
 identity before and after, and reads all jobs of the latest run attempt and verifies GitHub Actions app, suite, head/merge and job/check association. It
 rejects stale, missing, duplicate, failed, cancelled or unexpectedly skipped
@@ -109,12 +188,15 @@ Owner-approved activation order:
 4. Rerun a full validation at the same reviewed head in active mode. Verify actual
    context names/IDs and every platform child, then retire the old 24 required
    contexts, keeping strict **CI Required** and the trusted bot gate. Remove the
-   obsolete standalone triggers in a follow-up PR after this proof.
+   remaining standalone `pull_request` triggers in a follow-up PR after this
+   proof; their `push` triggers are already gone.
 
 Repository variables and ruleset writes require separate approval. Never enable
 the variable before CI Required protection. Roll back by setting the variable
 false; standalone full gates resume. Do not remove strict or app-bound protection.
-A prior standalone success alone is not active-mode proof. Existing open PRs
+A prior standalone success alone is not active-mode proof. Neither is a recovery
+dispatch, which may take gates from the merged pull request's validation:
+`scripts/rollout-ci-aggregate.py` accepts only a plain manual dispatch. Existing open PRs
 must incorporate the new base before the new required workflow can be available.
 
 ## Release candidates and publication
@@ -307,8 +389,10 @@ Native auto-merge using `GITHUB_TOKEN` does not establish that a normal push
 workflow will run. The separate reconciliation job verifies an actual merged
 Dependabot PR whose merge SHA is still current main. Only when no CI push or
 matching recovery dispatch exists at that SHA does it dispatch the fixed
-`ci.yml` on main with that PR number. CI re-verifies the actual merge before full
-validation and the main coverage upload. An uncertain API mutation is read back
+`ci.yml` on main with that PR number. CI re-verifies the actual merge before
+validation and the main coverage upload. The recovery run reuses the bot PR's own
+validation under the same verified-tree rules as a push, and otherwise runs every
+gate. An uncertain API mutation is read back
 once, never blindly retried. Hourly reconciliation covers token-suppressed
 closed events; it does not replay failed main runs. Router's main DocC workflow
 produces a preview artifact; public Pages publication remains the explicitly
@@ -317,8 +401,8 @@ cannot upload coverage, publish Pages or mutate performance history.
 
 Activation requires a controlled, owner-approved live bot update and an observed
 current-main recovery run. Unit fixtures and this human Draft PR cannot prove
-the actual native merge/token event behavior. Keep that verification and obsolete
-standalone-trigger removal tracked as rollout follow-ups.
+the actual native merge/token event behavior. Keep that verification and the
+remaining standalone `pull_request` trigger removal tracked as rollout follow-ups.
 
 Official references: [Dependabot options](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference),
 [Swift normalization](https://github.com/dependabot/dependabot-core/blob/main/swift/lib/dependabot/swift/url_helpers.rb),

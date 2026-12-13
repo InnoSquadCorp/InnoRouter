@@ -10,6 +10,10 @@ spec.loader.exec_module(policy)
 plan = json.loads(os.environ['CI_PLAN'])
 policy.validate_plan(plan)
 policy.verify_prose(plan)
+# Verified-tree reuse exists only where CI itself runs the gates. Here the
+# original workflows do, so a plan that claims it has no evidence to check.
+if 'reuse' in plan:
+    raise SystemExit('Transition cannot reuse a verified tree')
 needs = json.loads(os.environ['CI_NEEDS'])
 if set(needs) != set(policy.JOBS) | {'ci-plan'}:
     raise SystemExit('Transition missing/unexpected dependency')

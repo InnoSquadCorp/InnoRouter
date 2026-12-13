@@ -104,7 +104,7 @@ Every gate above runs under one of the workflows in `.github/workflows/`:
 
 | Workflow | Gates |
 | --- | --- |
-| `principle-gates.yml` | 1–10 plus public-API / `Unreleased` changelog sync (every PR / push to `main` and `develop`) |
+| `principle-gates.yml` | 1–10 plus public-API / `Unreleased` changelog sync (every PR; `ci.yml` calls it for pushes to `main` and `develop`) |
 | `platforms.yml` | 11 (runtime and developer-tool consumers covering all three public library products on every Apple platform), library-evolution interface validation against each platform floor, plus iPhone, iPad, tvOS, watchOS, and visionOS runtime tests with minimum executed-test counts; macOS runs the same shared contract in Gate 1 |
 | `docs-ci.yml` | 2 (DocC build validation) |
 | `coverage.yml` | 1 with coverage instrumentation, a repository-owned 85% line floor, and Codecov relative project/patch checks |
