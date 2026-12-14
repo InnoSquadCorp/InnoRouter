@@ -6,8 +6,8 @@ references and the remote consumer fixture are maintained with this library.
 packages immutable copies for Codex and Claude Code and owns installed-host AI
 evaluations. The skill source commit and validated library revision are independent.
 
-Support is stable **7.0.x** (`>=7.0.0 <7.1.0`). The fixture pins published
-**7.0.0** at `33b0da7639105cfa8e6f5acffa3badb91b5e0254`. See the
+Support is stable **7.1.x** (`>=7.1.0 <7.2.0`). The fixture pins published
+**7.1.0** at `27f39be5502b7db49da5db1ff147f4f2202ef98b`. See the
 [support record](innorouter/references/support.json) and [validation](validation.md).
 Later patches retain their selected version and require their own consumer checks.
 

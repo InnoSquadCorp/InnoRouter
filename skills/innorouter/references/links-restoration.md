@@ -8,6 +8,13 @@ Test an accepted URL beside foreign-origin and invalid-input controls. Applicati
 authentication effects belong outside routing policies; pending links retain the
 complete plan and must be revalidated after the session changes.
 
+7.1 admission is stricter: origins match byte for byte after ASCII case folding,
+user information is rejected in any form, and percent-encoding that is not valid
+UTF-8 is never a typed value. A host without `linkHandling` derives a link's plan
+when its request runs. A link no host can apply on arrival is decided then too and,
+if still inapplicable, ends as a rejected request that `RouterEvent` observers see
+with the `.deepLink` source.
+
 For exact state, copy `RouterStateDraft(existingState)`, change the draft and call
 `try draft.build(resourceBudget:)`. Submit `RouterPlan(state:)` through the owning
 Store. Valid construction does not authorize execution or bypass its frozen host.
@@ -21,6 +28,13 @@ coordinates app-selected storage and normal policies. Restore errors, typed stor
 rejections and transition rejection are separate results. Partial-validation mode
 does not use snapshot recovery fallback. Never describe a decoded plan as applied
 until the actual transition is accepted.
+
+By default navigation committed while the initial snapshot loads wins, and the
+snapshot is rejected as stale. 7.1's `initialRestorePrecedence: .snapshot` runs the
+restore first unless a request was already pending at activation; view requests
+held meanwhile are rejected once the snapshot is restored. A second `activate()`
+returns `.alreadyActive`; await `settledActivation()` (7.1) for the activation in
+progress, never from a policy, authorization check or partial-restoration validator.
 
 New tab catalogs require `RouterTabRestorationTopology` before admission. A retired
 branch kept with `.preserveDormant` retains state but cannot become a selected
@@ -47,6 +61,6 @@ activation identity; an old ID-only callback cannot recover expired authority.
 Desktop consumer tests are not native visionOS/iOS lifecycle evidence.
 
 Read the actual patch's guides when implementing advanced behavior. Release baseline:
-[7.0 migration](https://github.com/InnoSquadCorp/InnoRouter/blob/33b0da7639105cfa8e6f5acffa3badb91b5e0254/Sources/InnoRouterUmbrella/InnoRouter.docc/Articles/Migrating-To-InnoRouter-7.md),
-[tab restoration](https://github.com/InnoSquadCorp/InnoRouter/blob/33b0da7639105cfa8e6f5acffa3badb91b5e0254/Sources/InnoRouterUmbrella/InnoRouter.docc/Articles/Restoring-Tab-Navigation.md),
-[5.x migration](https://github.com/InnoSquadCorp/InnoRouter/blob/33b0da7639105cfa8e6f5acffa3badb91b5e0254/Sources/InnoRouterUmbrella/InnoRouter.docc/Articles/Migrating-To-InnoRouter-6.md).
+[7.0 migration](https://github.com/InnoSquadCorp/InnoRouter/blob/27f39be5502b7db49da5db1ff147f4f2202ef98b/Sources/InnoRouterUmbrella/InnoRouter.docc/Articles/Migrating-To-InnoRouter-7.md),
+[tab restoration](https://github.com/InnoSquadCorp/InnoRouter/blob/27f39be5502b7db49da5db1ff147f4f2202ef98b/Sources/InnoRouterUmbrella/InnoRouter.docc/Articles/Restoring-Tab-Navigation.md),
+[5.x migration](https://github.com/InnoSquadCorp/InnoRouter/blob/27f39be5502b7db49da5db1ff147f4f2202ef98b/Sources/InnoRouterUmbrella/InnoRouter.docc/Articles/Migrating-To-InnoRouter-6.md).

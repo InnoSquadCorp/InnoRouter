@@ -1,13 +1,13 @@
 {
-  "originHash": "4ce2b8dd65192955501c24381142f5644a1e53fd6edf2e0d6b958472296d8202",
+  "originHash": "a8906d47d168d5f1f34b37a5f0d67baf4b59315aa044a994ac5aaee1ddd97ba7",
   "pins": [
     {
       "identity": "innorouter",
       "kind": "remoteSourceControl",
       "location": "https://github.com/InnoSquadCorp/InnoRouter.git",
       "state": {
-        "revision": "33b0da7639105cfa8e6f5acffa3badb91b5e0254",
-        "version": "7.0.0"
+        "revision": "27f39be5502b7db49da5db1ff147f4f2202ef98b",
+        "version": "7.1.0"
       }
     },
     {

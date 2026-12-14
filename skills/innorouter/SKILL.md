@@ -6,11 +6,11 @@ description: Implement, test, diagnose, or migrate SwiftUI navigation with InnoR
 # InnoRouter
 
 Use the consumer's actual resolved dependency. This skill supports stable
-**7.0.x** (`>=7.0.0 <7.1.0`), with the exact **7.0.0** release at
-`33b0da7639105cfa8e6f5acffa3badb91b5e0254` as its validated baseline. The
+**7.1.x** (`>=7.1.0 <7.2.0`), with the exact **7.1.0** release at
+`27f39be5502b7db49da5db1ff147f4f2202ef98b` as its validated baseline. The
 [support record](references/support.json) separates that baseline from the supported
-patch range. Keep the consumer's chosen patch; do not silently upgrade a 6.x
-consumer or pin it to moving `main`. Later patches require their own source and
+patch range. Keep the consumer's chosen patch; do not silently upgrade a 6.x or
+7.0.x consumer or pin it to moving `main`. Later patches require their own source and
 consumer checks.
 
 ## Choose the relevant guide
@@ -24,19 +24,22 @@ consumer checks.
 ## Core decisions
 
 1. Read `Package.swift`/`Package.resolved` and existing navigation ownership. For
-   7.0.x, inspect the actual patch source and manifest. Keep the project's patch
+   7.1.x, inspect the actual patch source and manifest. Keep the project's patch
    version; the bundled release is reproducible evidence, not a downgrade target.
 2. Import the public `InnoRouter` product. Start with `@Router`, its generated
    typed helpers, `RouterHost`/`RouterTabHost`/`RouterSplitHost`, and
    `@EnvironmentRouter`. Read state through `@EnvironmentRouterState`.
 3. Let the host own its default store. If application policy/restoration needs
    ownership, create one Store at that boundary and configure its independent
-   host declaration before mounting. Scopes and feature hosts project that same
-   authority; they do not create another navigation store.
-4. In 7.0, edit `RouterStateDraft`, then `try build(resourceBudget:)` and submit
+   host declaration before mounting; 7.1's `makeRouterHostStore()` and
+   `makeRouterTabHostStore(...)` return Stores already declared for the default
+   hosts. Scopes and feature hosts project that same authority; they do not
+   create another navigation store.
+4. Since 7.0, edit `RouterStateDraft`, then `try build(resourceBudget:)` and submit
    a `RouterPlan`. `RouterState` is externally read-only. Input-bearing Store
    factories and tab/split hosts throw; handle setup failure explicitly outside
-   a nonthrowing SwiftUI `body`. Empty stack conveniences remain nonthrowing.
+   a nonthrowing SwiftUI `body`. Empty stack conveniences, `makeRouterHostStore()`
+   and the macro-first `RouterTabHost(AppRoute.self)` (7.1) are nonthrowing.
 5. Use `RouterAction` for incremental changes and `RouterPlan` for exact targets.
    Host topology/root meaning changes require the owner's atomic `replaceHost`.
    Policies inspect immutable candidates; business workflow belongs to the app.

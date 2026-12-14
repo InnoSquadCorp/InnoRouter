@@ -59,6 +59,17 @@ struct ConsumerTests {
         _ = try RouterTabHost(AppRoute.self, initial: .home)
     }
 
+    @Test func hostedStoresMatchTheirHosts() throws {
+        let stack = AppRoute.makeRouterHostStore()
+        #expect(RouterHost(store: stack) { Text("Home") }.validationFailure == nil)
+        let tabs = try AppRoute.makeRouterTabHostStore(initial: .settings)
+        let tabHost = try RouterTabHost(store: tabs)
+        #expect(tabHost.validationFailure == nil)
+        #expect(RouterTabHost(AppRoute.self).validationFailure == nil)
+        #expect(stack.revision == 0 && tabs.revision == 0)
+        _ = DefaultTabsRoot()
+    }
+
     @Test func hostReplacementIsExplicit() async throws {
         let store = try makeConfiguredStore()
         let tabs = try RouterStateDraft<AppRoute>(root: .container(.init(
