@@ -106,16 +106,17 @@ class MainReuseWiring(unittest.TestCase):
 
     def test_both_proofs_end_inside_the_jobs_that_run_them(self):
         # A job past its limit is cancelled: CI Plan then records no plan at
-        # all, and CI Required no verdict. Checkout, planning and the artifact
-        # upload take seconds; a minute is left for them.
+        # all, and CI Required no verdict. Each step waits at most its budget
+        # for the whole proof (`within`, tested in test_ci_verified_tree), so
+        # no request timeout is added on top. Checkout, planning and the
+        # artifact upload take seconds; a minute is left for them.
         others = 60
         plan = self.ci['jobs']['ci-plan']['timeout-minutes'] * 60
-        self.assertLessEqual(proof.BUDGET.total_seconds() + proof.REQUEST_TIMEOUT + others, plan)
+        self.assertLessEqual(proof.BUDGET.total_seconds() + others, plan)
         # CI Required's limit on main, where CI runs the gates (active mode).
         required = re.fullmatch(r".*\(needs\.ci-plan\.outputs\.active == 'false' && 360 \|\| (\d+)\) \}\}",
                                 self.ci['jobs']['ci-required']['timeout-minutes'])
-        self.assertLessEqual(proof.REPROOF_BUDGET.total_seconds() + proof.REQUEST_TIMEOUT + others,
-                             int(required[1]) * 60)
+        self.assertLessEqual(proof.REPROOF_BUDGET.total_seconds() + others, int(required[1]) * 60)
         # Whatever the lookup finished in time, the repeat can finish too.
         self.assertLess(proof.BUDGET, proof.REPROOF_BUDGET)
 

@@ -10,7 +10,7 @@ A title is a candidate, not evidence. The merge parents, both trees, the run's
 own workflow references, the complete job, step and check inventory and the
 latest attempt are all read back. Anything missing, ambiguous, stale or changed
 proves nothing, and every gate then runs as it did before. All transport is
-read-only and bounded, per request and as a whole.
+read-only, and no caller waits for a proof longer than its time budget.
 """
 import argparse
 from datetime import datetime, timedelta, timezone
@@ -20,6 +20,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import threading
 import time
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -105,8 +106,10 @@ class NoRedirect(HTTPRedirectHandler):
 class API:
     """Read-only, bounded and scoped to this repository.
 
-    With a budget, no request starts once it is spent, and no request waits
-    longer than what is left of it.
+    With a budget, no request starts once it is spent, and no single wait for
+    the network lasts longer than what is left of it. A response that keeps
+    arriving in short pieces can still outlast the budget, so callers bound the
+    whole proof with `within`.
     """
 
     def __init__(self, token, budget=None, clock=time.monotonic):
@@ -141,6 +144,31 @@ class API:
                 require(key is None or len(result) == data['total_count'], 'incomplete API inventory')
                 return result
         raise ValueError('excessive API pagination')
+
+
+def within(budget, call):
+    """Return call() if it finishes within budget; otherwise raise ValueError.
+
+    The call runs in a daemon thread, so neither a response that arrives slowly
+    or not at all nor a wait that no socket timeout covers can hold the caller,
+    or the step's process, past the budget. A call abandoned this way is never
+    used.
+    """
+    seconds, outcome = budget.total_seconds(), {}
+
+    def run():
+        try:
+            outcome['value'] = call()
+        except BaseException as error:  # Raised again in the caller below.
+            outcome['error'] = error
+
+    worker = threading.Thread(target=run, name='verified-tree proof', daemon=True)
+    worker.start()
+    worker.join(seconds)
+    require(not worker.is_alive(), f'the proof did not finish within its {seconds:g}-second time budget')
+    if 'error' in outcome:
+        raise outcome['error']
+    return outcome['value']
 
 
 def candidate(event_name, event, env):
@@ -385,8 +413,8 @@ def main():
     document, main_merge = {'reuse': None}, True
     try:
         event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-        document['reuse'] = record = prove(API(os.environ.get('GH_TOKEN', ''), budget=BUDGET),
-                                           os.environ.get('GITHUB_EVENT_NAME'), event, os.environ)
+        document['reuse'] = record = within(BUDGET, lambda: prove(
+            API(os.environ.get('GH_TOKEN', ''), budget=BUDGET), os.environ.get('GITHUB_EVENT_NAME'), event, os.environ))
         message = (f"Verified-tree reuse: tree {record['tree']} already passed {', '.join(record['jobs'])} "
                    f"in pull request {record['pr']} (CI run {record['run']}, attempt {record['attempt']}).")
     except Ineligible as error:

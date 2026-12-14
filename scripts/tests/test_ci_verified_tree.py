@@ -10,7 +10,12 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
+import sys
 import tempfile
+import textwrap
+import threading
+import time
 import unittest
 from unittest import mock
 
@@ -805,6 +810,154 @@ class TimeBudget(unittest.TestCase):
         budget = proof.REPROOF_BUDGET.total_seconds()
         with self.assertRaisesRegex(ValueError, f'no longer holds: .*within its {budget:g}-second time budget'):
             reprove(6)
+
+
+class Arriving:
+    """A response that arrives in short pieces (one per `pace` seconds), or not
+    at all (`pace` None), until the test releases it.
+
+    Each piece comes long before any socket timeout, so no single wait for the
+    network fails. After SAFETY seconds the read fails, so that a regression
+    fails a test instead of hanging it.
+    """
+
+    SAFETY = 20
+
+    def __init__(self, pace):
+        self.pace, self.timeouts = pace, []
+        self.started, self.finished, self.release = threading.Event(), threading.Event(), threading.Event()
+
+    def opener(self, *handlers):
+        assert handlers == (proof.NoRedirect,), handlers
+        return self
+
+    def open(self, request, timeout):
+        assert request.get_method() == 'GET' and request.data is None
+        self.timeouts.append(timeout)
+        return self
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc_info):
+        return False
+
+    def read(self, size):
+        self.started.set()
+        try:
+            received, deadline = b'', time.monotonic() + self.SAFETY
+            while not self.release.wait(self.pace or 0.05):
+                if time.monotonic() > deadline:
+                    raise TimeoutError('test safety limit')
+                if self.pace:
+                    received += b' '  # Another piece, well within any timeout.
+            return received + b'{}'
+        finally:
+            self.finished.set()
+
+
+class HardBound(unittest.TestCase):
+    """A response that keeps arriving in short pieces, or a wait that no socket
+    timeout covers (a stalled name lookup), cannot hold CI Plan or CI Required
+    past their budgets: each step stops waiting for the whole proof."""
+
+    BUDGET = timedelta(seconds=0.3)
+    REASON = 'the proof did not finish within its 0.3-second time budget'
+    # Well below the response's own end (Arriving.SAFETY).
+    PROMPT = 5
+
+    def arriving(self, pace):
+        response = Arriving(pace)
+        self.addCleanup(response.release.set)
+        return response
+
+    def env(self, root):
+        (root / 'event.json').write_text(json.dumps(World().push()))
+        return {**World.env, 'GITHUB_EVENT_NAME': 'push', 'GITHUB_EVENT_PATH': str(root / 'event.json'),
+                'GITHUB_STEP_SUMMARY': str(root / 'summary.md'), 'GH_TOKEN': 'token'}
+
+    def test_the_lookup_stops_waiting_at_its_budget_and_every_gate_runs(self):
+        for pace in (0.01, None):
+            with self.subTest(pace=pace), tempfile.TemporaryDirectory() as directory:
+                root, response = Path(directory), self.arriving(pace)
+                started = time.monotonic()
+                with mock.patch.dict(os.environ, self.env(root), clear=True), \
+                        mock.patch.object(proof, 'BUDGET', self.BUDGET), \
+                        mock.patch.object(proof, 'build_opener', response.opener), \
+                        mock.patch('sys.argv', ['find', 'find', '--output', str(root / 'reuse.json')]), \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    code = proof.main()
+                elapsed = time.monotonic() - started
+                self.assertEqual((code, json.loads((root / 'reuse.json').read_text())),
+                                 (0, dict(reuse=None, reason=self.REASON)))
+                self.assertEqual((root / 'summary.md').read_text(),
+                                 f'No verified-tree reuse; every gate runs: {self.REASON}\n')
+                # The response was still arriving when the lookup stopped waiting.
+                self.assertTrue(response.started.is_set())
+                self.assertFalse(response.finished.is_set())
+                self.assertLess(elapsed, self.PROMPT)
+                # Its one wait for the network was already limited to the budget.
+                self.assertEqual(len(response.timeouts), 1)
+                self.assertLessEqual(response.timeouts[0], self.BUDGET.total_seconds())
+
+    def test_the_required_gate_fails_closed_at_its_budget(self):
+        spec = importlib.util.spec_from_file_location('ci_policy', ROOT / 'scripts/ci-policy.py')
+        policy = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(policy)
+        plan = policy.make_plan('push', World().push(), [], reuse=World().prove())
+        for pace in (0.01, None):
+            with self.subTest(pace=pace), tempfile.TemporaryDirectory() as directory:
+                root, response = Path(directory), self.arriving(pace)
+                started = time.monotonic()
+                with mock.patch.dict(os.environ, self.env(root), clear=True), \
+                        mock.patch.object(policy, 'verified_tree', return_value=proof), \
+                        mock.patch.object(proof, 'REPROOF_BUDGET', self.BUDGET), \
+                        mock.patch.object(proof, 'build_opener', response.opener), \
+                        self.assertRaises(ValueError) as raised:
+                    policy.verify_reuse(plan)
+                elapsed = time.monotonic() - started
+                self.assertEqual(str(raised.exception), 'verified-tree evidence no longer holds: ' + self.REASON)
+                self.assertTrue(response.started.is_set())
+                self.assertFalse(response.finished.is_set())
+                self.assertLess(elapsed, self.PROMPT)
+
+    def test_the_step_ends_while_the_response_is_still_arriving(self):
+        # The abandoned proof waits in a daemon thread, which cannot keep the
+        # step's process alive: the step ends at the budget, not with the response.
+        script = textwrap.dedent('''
+            import importlib.util, sys, threading
+            from datetime import timedelta
+            spec = importlib.util.spec_from_file_location('ci_verified_tree', sys.argv[1])
+            proof = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(proof)
+
+            class Never:
+                def open(self, request, timeout):
+                    return self
+                def __enter__(self):
+                    return self
+                def __exit__(self, *exc_info):
+                    return False
+                def read(self, size):
+                    threading.Event().wait(600)  # Nothing ever arrives.
+                    return b'{}'
+
+            proof.BUDGET = timedelta(seconds=0.3)
+            proof.build_opener = lambda *handlers: Never()
+            sys.argv = ['find', 'find', '--output', sys.argv[2]]
+            sys.exit(proof.main())
+        ''')
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            started = time.monotonic()
+            result = subprocess.run([sys.executable, '-I', '-B', '-c', script, str(ROOT / 'scripts/ci_verified_tree.py'),
+                                     str(root / 'reuse.json')], env=self.env(root), capture_output=True, text=True,
+                                    timeout=60)
+            elapsed = time.monotonic() - started
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads((root / 'reuse.json').read_text()), dict(reuse=None, reason=self.REASON))
+            self.assertEqual(result.stdout, f'No verified-tree reuse; every gate runs: {self.REASON}\n')
+        self.assertLess(elapsed, 30)
 
 
 if __name__ == '__main__':
