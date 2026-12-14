@@ -186,6 +186,7 @@ upper bound only after that job passes on the new line.
 | Forward toolchain lane | `xcode-27` runner, Xcode **27.0** | `xcode-27` job in `principle-gates.yml` | Preview image, bumped independently of the release pin. It does not replace the pinned release gates. |
 | Apple platform floor | iOS 18 / iPadOS 18 / macOS 15 / tvOS 18 / watchOS 11 / visionOS 2 | `platforms` block in `Package.swift` | Raising belongs in a major release. |
 | Macro host availability | macOS only (SwiftSyntax host plugin) | `Tests/InnoRouterMacrosTests`, `Tests/InnoRouterMacrosBehaviorTests` | Macro expansion is exercised by the macOS test jobs. |
+| Source lint tools | ripgrep **16.0.0**, SwiftFormat **0.64.8**, SwiftLint **0.65.1** | `TOOLS` in `scripts/install-lint-tools.py` | Exact upstream release assets, each checked against its SHA-256 before use. Every workflow job that runs a gate script installs them through that script, so the runner image's own copies never lint. Dependabot does not track them: bump one in its own PR, digests included. |
 
 To bump the Xcode pin, confirm that the matching runner image provides it,
 then change `runs-on` and `xcode-version` in every compiling workflow file

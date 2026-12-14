@@ -226,7 +226,7 @@ jobs:
         run: swift --version
 
       - name: Install gate tools
-        run: brew install ripgrep swiftformat swiftlint
+        run: python3 -B scripts/install-lint-tools.py
 
       - name: Checkout Existing gh-pages Site
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

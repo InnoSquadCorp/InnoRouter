@@ -195,7 +195,7 @@ jobs:
         with:
           xcode-version: '26.6'
       - name: Install documentation tools
-        run: brew install ripgrep
+        run: python3 -B scripts/install-lint-tools.py rg
       - name: Validate copyable documentation
         run: |
           ./scripts/check-docs-consistency.sh
