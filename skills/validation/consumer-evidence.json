@@ -1,30 +1,30 @@
 {
   "status": "passed",
-  "started_at": "2026-10-09T04:44:10.629486+00:00",
-  "finished_at": "2026-10-09T04:44:59.263703+00:00",
-  "supported_range": ">=7.0.0 <7.1.0",
+  "started_at": "2026-12-14T12:29:49.056699+00:00",
+  "finished_at": "2026-12-14T12:31:59.470514+00:00",
+  "supported_range": ">=7.1.0 <7.2.0",
   "include_prereleases": false,
   "validation_scope": "verified_release_tag",
   "release_identity": {
-    "tag": "7.0.0",
-    "revision": "33b0da7639105cfa8e6f5acffa3badb91b5e0254",
+    "tag": "7.1.0",
+    "revision": "27f39be5502b7db49da5db1ff147f4f2202ef98b",
     "refs": {
-      "refs/tags/7.0.0": "33b0da7639105cfa8e6f5acffa3badb91b5e0254"
+      "refs/tags/7.1.0": "27f39be5502b7db49da5db1ff147f4f2202ef98b"
     }
   },
-  "swift": "swift-driver version: 1.168.6 Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)\nTarget: arm64-apple-macosx27.0.0",
-  "xcode": "Xcode 27.0\nBuild version 27A266a",
+  "swift": "Apple Swift version 6.3.3 (swift-6.3.3-RELEASE)\nTarget: x86_64-apple-macosx15.0",
+  "xcode": "Xcode 26.3\nBuild version 17C529",
   "source_sha256": {
-    "Package.resolved": "7f809417479ae27edd378938f4a5482f6f2737e3aba467d26a72d66802b9ba27",
-    "Package.swift": "4ce2b8dd65192955501c24381142f5644a1e53fd6edf2e0d6b958472296d8202",
+    "Package.resolved": "4ebc5537d1cd0503583e42a74789c23fedd84a1c86be24525ce45f562b284a8b",
+    "Package.swift": "a8906d47d168d5f1f34b37a5f0d67baf4b59315aa044a994ac5aaee1ddd97ba7",
     "Sources/RouterSkillExample/AppRoute.swift": "cd5fe272b779ae10fd3503880debfb0ba4de23f2934933c2b542041da006b8e2",
-    "Sources/RouterSkillExample/NavigationViews.swift": "849779c1b6c2d8d22f5720c389ddb46ae6448377cc3b83fc26e74b75831c3943",
-    "Tests/RouterSkillExampleTests/ConsumerTests.swift": "83b03dd898d44d8b5bec0d1230bf37a7d3f1a80eecf1531f84c1eb976515b6c3"
+    "Sources/RouterSkillExample/NavigationViews.swift": "28252fc50d36e6edc7a716f7984cfae61f1a2d8e830c74d0c0a7b1d99cdd25fe",
+    "Tests/RouterSkillExampleTests/ConsumerTests.swift": "fbad95466f504884cf094d6fb34cd6634a0ec74a1fcdb7c82a6ea30fea96e74a"
   },
   "dependencies": {
     "innorouter": {
-      "version": "7.0.0",
-      "revision": "33b0da7639105cfa8e6f5acffa3badb91b5e0254",
+      "version": "7.1.0",
+      "revision": "27f39be5502b7db49da5db1ff147f4f2202ef98b",
       "clean": true,
       "prebuilt_selected": false
     },
@@ -32,15 +32,15 @@
       "version": "604.0.0",
       "revision": "050f1a346fbbac0ca2cfb15a95274f7bd1cf0ccf",
       "clean": true,
-      "prebuilt_selected": true
+      "prebuilt_selected": false
     }
   },
   "swift_test_result": {
-    "tests": 11,
+    "tests": 12,
     "suites": 1,
     "failures": 0,
     "strict_concurrency": "complete",
     "warnings_as_errors": true
   },
-  "command": "python3 skills/innorouter/scripts/validate_consumer.py --scratch-path /tmp/innorouter-skill-validation"
+  "command": "TOOLCHAINS=org.swift.633202606251a python3 skills/innorouter/scripts/validate_consumer.py --scratch-path /private/tmp/claude-501/s/856469384138/scratchpad/innorouter-skill-validation-7.1.0"
 }

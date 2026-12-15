@@ -6,6 +6,15 @@ are bare semver (no leading `v`).
 
 ## Unreleased
 
+### Changed
+
+- The bundled Codex and Claude Code skill supports stable 7.1.x
+  (`>=7.1.0 <7.2.0`) instead of 7.0.x. Its consumer fixture pins the published
+  7.1.0 tag and passed 12 tests, and its guidance covers the 7.1.0 host-store
+  factories, the nonthrowing `RouterTabHost(AppRoute.self)`, dispatch timing,
+  and initial restore precedence. Validation is recorded in
+  [skills/validation.md](skills/validation.md).
+
 ## 7.1.0 - 2026-12-13
 
 Every change below is additive or a fix. No public symbol was removed; six
