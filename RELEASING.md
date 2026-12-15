@@ -243,7 +243,12 @@ For a publication-control failure after a tag exists, preserve that immutable
 tag. Fix workflow-only configuration on `main`, then manually dispatch
 `release.yml` from `main` with the existing `tag`, `publish=true`, and `prerelease=false` for GA.
 The preflight resolves the tag again; all package builds still use its exact
-commit, not the workflow-control commit. Reusable workflow concurrency groups
+commit, not the workflow-control commit. Only the lint-tool installer comes from
+the workflow-control commit: 7.1.0 and older commits have no
+`scripts/install-lint-tools.py`, so the build job checks out
+`github.workflow_sha` into `.build/release-control` and runs the installer from
+there. `scripts/tests/test_lint_tools.py` rejects a release installer run from
+the release checkout. Reusable workflow concurrency groups
 must have distinct static prefixes because `github.workflow` is the caller's
 name in that context. The source lint gate checks this contract.
 

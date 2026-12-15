@@ -22,12 +22,20 @@ installer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installer)
 
 INSTALL = 'python3 -B scripts/install-lint-tools.py'
+# A release run builds the release commit, and 7.1.0 and older commits have no
+# installer. The build job runs the one from the workflow's own revision instead.
+RELEASE_CONTROL = '.build/release-control'
+RELEASE_INSTALL = 'python3 -B ' + RELEASE_CONTROL + '/scripts/install-lint-tools.py'
+RELEASE_CONTROL_CHECKOUT = {
+    'ref': '${{ github.workflow_sha }}', 'path': RELEASE_CONTROL, 'persist-credentials': False,
+    'sparse-checkout-cone-mode': False, 'sparse-checkout': '/scripts/install-lint-tools.py',
+}
 # Every job that runs a gate script, and the one install command it runs first.
 EXPECTED_INSTALLS = {
     ('ci.yml', 'documentation'): INSTALL + ' rg',
     ('principle-gates.yml', 'gates'): INSTALL,
     ('principle-gates.yml', 'lint'): INSTALL,
-    ('release.yml', 'build'): INSTALL,
+    ('release.yml', 'build'): RELEASE_INSTALL,
 }
 # The tools each gate script finds on PATH. The runner images carry their own
 # swiftformat, so a job that skipped the installer would lint with whatever
@@ -40,17 +48,21 @@ REQUIRED_TOOLS = {
 }
 
 
-def workflow_jobs(directory):
+def workflow_definitions(directory):
     paths = sorted(Path(directory).glob('*.y*ml'))
     definitions = json.loads(subprocess.check_output(['ruby', '-ryaml', '-rjson', '-e',
         'puts ARGV.map { |path| YAML.safe_load(File.read(path)) }.to_json', *map(str, paths)], text=True))
-    for path, definition in zip(paths, definitions):
+    return dict(zip((path.name for path in paths), definitions))
+
+
+def workflow_jobs(directory):
+    for name, definition in workflow_definitions(directory).items():
         for job, body in (definition.get('jobs') or {}).items():
             steps = []
             for step in body.get('steps') or []:
                 # ci.yml groups some steps under native `parallel:`.
                 steps.extend(step['parallel'] if 'parallel' in step else [step])
-            yield path.name, job, steps
+            yield name, job, steps
 
 
 def install_contract(directory):
@@ -74,6 +86,47 @@ def install_contract(directory):
                     raise AssertionError(f'{workflow} {job}: {script} runs before the pinned '
                                          f'{", ".join(sorted(needed - (installed or set())))} is installed')
     return installs
+
+
+def release_install_contract(directory):
+    """Count release installs; fails on one that runs from the release checkout."""
+    definitions = workflow_definitions(directory)
+    # Every workflow release.yml calls checks out the release commit too.
+    release = {'release.yml'} | {Path(job['uses']).name for job in definitions['release.yml']['jobs'].values()
+                                 if str(job.get('uses', '')).startswith('./.github/workflows/')}
+    if len(release) == 1:
+        raise AssertionError('release.yml calls no reusable workflow; review this contract')
+    installs = 0
+    for workflow, job, steps in workflow_jobs(directory):
+        if workflow not in release:
+            continue
+        control = False
+        for step in steps:
+            options = step.get('with') or {}
+            if options.get('path') == RELEASE_CONTROL:
+                if not str(step.get('uses', '')).startswith('actions/checkout@') or options != RELEASE_CONTROL_CHECKOUT:
+                    raise AssertionError(f'{workflow} {job}: {RELEASE_CONTROL} must be a credential-free '
+                                         'checkout of github.workflow_sha limited to the installer')
+                control = True
+            command = step.get('run', '').strip()
+            if 'install-lint-tools.py' in command:
+                if not control or command.split()[:3] != RELEASE_INSTALL.split():
+                    raise AssertionError(f'{workflow} {job}: run the installer from {RELEASE_CONTROL}, '
+                                         'checked out at github.workflow_sha, not from the release checkout')
+                installs += 1
+    return installs
+
+
+def mutate_workflows(test, directory, name, replacements):
+    """Copy every workflow into directory, then make each unique replacement in one."""
+    for source in (ROOT / '.github/workflows').glob('*.y*ml'):
+        shutil.copyfile(source, Path(directory) / source.name)
+    target = Path(directory) / name
+    source = target.read_text()
+    for old, new in replacements:
+        test.assertEqual(source.count(old), 1, old)
+        source = source.replace(old, new)
+    target.write_text(source)
 
 
 def archive(url, member, content, symlink=False):
@@ -127,24 +180,50 @@ class WorkflowInstallContract(unittest.TestCase):
         gates = '        run: ./scripts/principle-gates.sh --skip-docc-site --skip-source-lint\n'
         install_gate_tools = '      - name: Install gate tools\n        run: ' + INSTALL + '\n'
         mutations = (
-            ('release.yml', [(INSTALL + '\n', 'brew install ripgrep swiftformat swiftlint\n')]),
+            ('release.yml', [(RELEASE_INSTALL + '\n', 'brew install ripgrep swiftformat swiftlint\n')]),
             ('ci.yml', [(INSTALL + ' rg\n', 'brew install ripgrep\n')]),
-            ('release.yml', [(INSTALL + '\n', INSTALL + ' rg\n')]),
+            ('release.yml', [(RELEASE_INSTALL + '\n', RELEASE_INSTALL + ' rg\n')]),
             ('principle-gates.yml', [('      - name: Install lint tools\n        run: ' + INSTALL + '\n', '')]),
             ('principle-gates.yml', [(install_gate_tools + '\n', ''), (gates, gates + '\n' + install_gate_tools)]),
         )
         for name, replacements in mutations:
             with self.subTest(name=name, replacements=replacements), tempfile.TemporaryDirectory() as directory:
-                for source in (ROOT / '.github/workflows').glob('*.y*ml'):
-                    shutil.copyfile(source, Path(directory) / source.name)
-                target = Path(directory) / name
-                source = target.read_text()
-                for old, new in replacements:
-                    self.assertEqual(source.count(old), 1, old)
-                    source = source.replace(old, new)
-                target.write_text(source)
+                mutate_workflows(self, directory, name, replacements)
                 with self.assertRaises(AssertionError):
                     install_contract(directory)
+
+    def test_release_runs_take_the_installer_from_the_workflow_revision(self):
+        # A release run builds a tag's or candidate's exact commit, and 7.1.0
+        # and older commits have no installer. RELEASING.md's recovery path
+        # dispatches release.yml from main with such a tag, so the build job
+        # installs from a checkout of the workflow's own revision instead.
+        workflows = ROOT / '.github/workflows'
+        self.assertEqual(release_install_contract(workflows), 1)
+        checkout = workflow_definitions(workflows)['release.yml']['jobs']['build']['steps'][0]
+        self.assertEqual(checkout['with']['ref'], '${{ needs.preflight.outputs.commit_sha }}')
+
+    def test_release_installs_from_the_release_checkout_are_rejected(self):
+        control = '          path: ' + RELEASE_CONTROL + '\n'
+        install = '      - name: Install gate tools\n        run: ' + RELEASE_INSTALL + '\n'
+        checkout = '      - name: Checkout gate tool installer from the workflow revision\n'
+        mutations = (
+            ('release.yml', [(RELEASE_INSTALL + '\n', INSTALL + '\n')]),
+            ('release.yml', [('          ref: ${{ github.workflow_sha }}\n',
+                              '          ref: ${{ needs.preflight.outputs.commit_sha }}\n')]),
+            ('release.yml', [(control, '          path: .build/other-checkout\n')]),
+            ('release.yml', [(control + '          persist-credentials: false\n',
+                              control + '          persist-credentials: true\n')]),
+            ('release.yml', [('          sparse-checkout: /scripts/install-lint-tools.py\n', '')]),
+            ('release.yml', [(install + '\n', ''), (checkout, install + '\n' + checkout)]),
+            ('migration-smoke.yml', [('      - name: Compare 5.2.1 and 6.0 consumers\n',
+                                      '      - name: Install gate tools\n        run: ' + INSTALL + '\n\n'
+                                      '      - name: Compare 5.2.1 and 6.0 consumers\n')]),
+        )
+        for name, replacements in mutations:
+            with self.subTest(name=name, replacements=replacements), tempfile.TemporaryDirectory() as directory:
+                mutate_workflows(self, directory, name, replacements)
+                with self.assertRaises(AssertionError):
+                    release_install_contract(directory)
 
 
 class PinnedReleaseAssets(unittest.TestCase):
