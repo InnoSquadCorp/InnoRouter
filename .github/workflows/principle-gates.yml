@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
 
       - name: Install lint tools
-        run: brew install ripgrep swiftformat swiftlint
+        run: python3 -B scripts/install-lint-tools.py
 
       - name: Run workflow lint
         run: python3 -B scripts/check-ci-workflows.py
@@ -154,7 +154,7 @@ jobs:
           swift --version
 
       - name: Install gate tools
-        run: brew install ripgrep swiftformat swiftlint
+        run: python3 -B scripts/install-lint-tools.py
 
       - name: Run Principle Gates
         # DocC site generation and source lint remain required in the sibling

@@ -51,6 +51,18 @@ Environment variables:
 Hard requirement: `rg` (ripgrep) must be on `PATH`. The script aborts
 early with a clear message if it is missing.
 
+CI installs ripgrep, SwiftFormat, and SwiftLint at the exact versions pinned in
+`scripts/install-lint-tools.py`, from upstream release assets checked against
+their SHA-256, and puts them first on the job's `PATH`. Every job that runs a
+gate script installs them that way; `scripts/tests/test_lint_tools.py` fails
+when a workflow installs a tool with Homebrew or runs a gate script before the
+pinned tools are installed. To lint locally with the same versions:
+
+```bash
+python3 scripts/install-lint-tools.py --destination .build/lint-tools
+PATH="$PWD/.build/lint-tools:$PATH" ./scripts/lint-source-gates.sh
+```
+
 ## Gates
 
 | # | Gate | Purpose | Local repro |

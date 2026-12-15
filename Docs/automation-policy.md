@@ -244,7 +244,9 @@ locks are fetched, using the official [Swift fetcher](https://github.com/dependa
 and [updater](https://github.com/dependabot/dependabot-core/blob/main/swift/lib/dependabot/swift/file_updater.rb)
 mode contract. Historical
 MigrationSmoke/Before and After, generated/scratch packages and negative fixtures
-are deliberately excluded. Actions remain full SHA-pinned. SwiftSyntax uses the
+are deliberately excluded. Actions remain full SHA-pinned. The lint tools CI
+installs are pinned by exact version and SHA-256 in `scripts/install-lint-tools.py`;
+Dependabot does not track them, so they change only in a reviewed PR. SwiftSyntax uses the
 normalized `github.com/swiftlang/swift-syntax` pattern and is excluded from the
 minor/patch group; every major and SwiftSyntax update remains its own PR but is
 eligible for automatic merge after exhaustive verification. The reviewed Swift
