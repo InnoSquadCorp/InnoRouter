@@ -1,10 +1,14 @@
 name: Dependabot Review Notice
 
+# No pull_request_review_comment: GitHub leaves that event's check suites out
+# of the PR's checks, and the API-created Ready check lands in the head's
+# oldest Actions suite. On PR #105 a comment-edit run held Ready, so the PR
+# stayed blocked with every required check green. A new inline comment, a
+# reply included, belongs to a submitted review, which still wakes the
+# coordinator through pull_request_review.
 on:
   pull_request_review:
     types: [submitted, dismissed, edited]
-  pull_request_review_comment:
-    types: [created, deleted, edited]
   # Draft toggles start no CI run, so this notice wakes the coordinator.
   pull_request:
     types: [ready_for_review, converted_to_draft]

@@ -211,10 +211,15 @@ A prepared dated section is not publication. Keep README/checklist publication
 status explicitly pending until an owner-approved tag and publication complete.
 Confirm the final release date before that approval; unpublished preparation
 notes may still be corrected through the normal PR process. After publication of
-a GA release outside the bundled skill's supported range, move the skill's support
-record and fixture pin to the new tag in its own PR, with fresh evidence from
-`skills/innorouter/scripts/validate_consumer.py` recorded in `skills/validation.md`.
-A pre-release does not move them: the skill's support excludes pre-releases.
+a GA release newer than the bundled skill's supported range, move the skill's
+support record and fixture pin to the new tag in its own PR, with fresh evidence
+from `skills/innorouter/scripts/validate_consumer.py` recorded in
+`skills/validation.md`. In the same PR, update the supported line, range and
+release in the prose of `skills/README.md`, `skills/innorouter/SKILL.md`,
+`skills/innorouter/agents/openai.yaml` and
+`skills/innorouter/references/testing-compatibility.md`. No check compares that
+prose with `skills/innorouter/references/support.json`. A pre-release moves
+none of these: the skill's support excludes pre-releases.
 
 The release preflight reads `CHANGELOG.md` from the tag commit itself. A GA tag
 is accepted only when `Unreleased` contains no remaining release entries and
@@ -238,7 +243,12 @@ For a publication-control failure after a tag exists, preserve that immutable
 tag. Fix workflow-only configuration on `main`, then manually dispatch
 `release.yml` from `main` with the existing `tag`, `publish=true`, and `prerelease=false` for GA.
 The preflight resolves the tag again; all package builds still use its exact
-commit, not the workflow-control commit. Reusable workflow concurrency groups
+commit, not the workflow-control commit. Only the lint-tool installer comes from
+the workflow-control commit: 7.1.0 and older commits have no
+`scripts/install-lint-tools.py`, so the build job checks out
+`github.workflow_sha` into `.build/release-control` and runs the installer from
+there. `scripts/tests/test_lint_tools.py` rejects a release installer run from
+the release checkout. Reusable workflow concurrency groups
 must have distinct static prefixes because `github.workflow` is the caller's
 name in that context. The source lint gate checks this contract.
 

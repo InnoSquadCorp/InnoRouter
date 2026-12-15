@@ -801,6 +801,11 @@ class DependabotTests(unittest.TestCase):
         self.assertLessEqual({'opened','synchronize','reopened','edited','labeled','unlabeled',
                               'ready_for_review','converted_to_draft'},woken)
         for definition in (ci,notice):self.assertNotIn('pull_request_target',definition['true'])
+        # The notice runs on exactly the events targets() accepts. Review
+        # comments are not among them: GitHub leaves their suites out of the
+        # PR's checks, and one held the Ready check on PR #105.
+        self.assertEqual(set(notice['true']),set(policy.NOTICE_EVENTS))
+        self.assertNotIn('pull_request_review_comment',policy.NOTICE_EVENTS)
         # The notice stays a PR-context wake-up without a token, secrets or code.
         self.assertEqual(notice['permissions'],{})
         self.assertEqual(list(notice['jobs']),['notice'])
@@ -810,7 +815,7 @@ class DependabotTests(unittest.TestCase):
         for forbidden in ('uses:','secrets.','github.token','GITHUB_TOKEN','${{'):self.assertNotIn(forbidden,source)
         from test_ci_event_routing import condition,evaluate
         expression=condition((ROOT/'.github/workflows/dependabot-auto-merge.yml').read_text(),'inspect')
-        for event in ('pull_request','pull_request_review','pull_request_review_comment'):
+        for event in policy.NOTICE_EVENTS:
             self.assertTrue(evaluate(expression,{'github.event_name':'workflow_run','github.event.workflow_run.path':policy.NOTICE_PATH,
                                                  'github.event.workflow_run.event':event,'github.repository':REPO,'github.ref':'refs/heads/main',
                                                  'github.workflow_ref':REPO+'/.github/workflows/dependabot-auto-merge.yml@refs/heads/main'}))
@@ -828,11 +833,13 @@ class DependabotTests(unittest.TestCase):
         self.assertEqual(api.get_count,0)
         alert={'id':100,'run_attempt':1,'path':policy.CI_PATH}
         self.assertEqual(policy.targets(api,'workflow_run',{'workflow_run':alert}),([55],alert))
-        for event in ('pull_request','pull_request_review','pull_request_review_comment'):
+        for event in ('pull_request','pull_request_review'):
             self.assertEqual(policy.targets(api,'workflow_run',self.notice_run(api,event)),([55],None))
         api.runs[100]['event']='push'
         self.assertEqual(policy.targets(api,'workflow_run',{'workflow_run':alert}),([],None))
-        for event in ('pull_request_target','workflow_dispatch'):
+        # A PR whose test merge predates the trigger's removal can still send
+        # a review-comment notice; it is rejected like the others.
+        for event in ('pull_request_review_comment','pull_request_target','workflow_dispatch'):
             with self.subTest(event=event),self.assertRaisesRegex(policy.Rejected,'wrong notification event'):
                 policy.targets(api,'workflow_run',self.notice_run(api,event))
         for changes in ({'path':'.github/workflows/other.yml'},{'repository':{'id':9,'full_name':'other/repo'}},

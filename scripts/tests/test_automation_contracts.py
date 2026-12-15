@@ -232,19 +232,38 @@ class AutomationContracts(unittest.TestCase):
         self.assertNotIn('git tag ',release)
         self.assertIn('Candidate Required',release)
 
+    def workflow_triggers(self):
+        """Map every workflow file's name to the names of its trigger events."""
+        paths=sorted((ROOT/'.github/workflows').glob('*.y*ml'))
+        definitions=json.loads(subprocess.check_output(['ruby','-ryaml','-rjson','-e',
+            'puts ARGV.map { |path| YAML.safe_load(File.read(path)) }.to_json',*map(str,paths)],text=True))
+        self.assertTrue(paths)
+        self.assertEqual(len(definitions),len(paths))
+        events={}
+        for path,definition in zip(paths,definitions):
+            # Ruby's YAML 1.1 loader reads a workflow's `on` key as true.
+            triggers=definition['true'] if 'true' in definition else definition['on']
+            events[path.name]={triggers} if isinstance(triggers,str) else set(triggers)
+        return events
+
     def test_no_workflow_triggers_on_pull_request_target(self):
         # Since 2026-12-02 GitHub blocks pull_request_target on public
         # repositories by default. A blocked run still leaves a check suite
         # that ends startup_failure, and none of the workflow's work happens.
-        paths=sorted((ROOT/'.github/workflows').glob('*.y*ml'))
-        definitions=json.loads(subprocess.check_output(['ruby','-ryaml','-rjson','-e',
-            'puts ARGV.map { |path| YAML.safe_load(File.read(path)) }.to_json',*map(str,paths)],text=True))
-        self.assertEqual(len(definitions),len(paths))
-        for path,definition in zip(paths,definitions):
-            # Ruby's YAML 1.1 loader reads a workflow's `on` key as true.
-            triggers=definition['true'] if 'true' in definition else definition['on']
-            names={triggers} if isinstance(triggers,str) else set(triggers)
-            self.assertNotIn('pull_request_target',names,path.name)
+        for name,events in self.workflow_triggers().items():
+            self.assertNotIn('pull_request_target',events,name)
+
+    def test_no_workflow_triggers_on_pull_request_review_comment(self):
+        # A PR event's run leaves a check suite on the PR's head, and GitHub
+        # files the API-created Dependabot Merge Ready check under the head's
+        # oldest Actions suite. GitHub leaves pull_request_review_comment
+        # suites out of the PR's checks: on PR #105 a comment-edit run seconds
+        # after a push held Ready, and the PR stayed blocked with every
+        # required check green. pull_request and pull_request_review suites
+        # count, and pull_request_target runs are blocked (see above).
+        pull_request_events={'pull_request','pull_request_review','pull_request_review_comment','pull_request_target'}
+        for name,events in self.workflow_triggers().items():
+            self.assertLessEqual(events&pull_request_events,{'pull_request','pull_request_review'},name)
 
     def test_transition_dependency_evaluator_is_fail_closed(self):
         policy=load('ci-policy')

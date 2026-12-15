@@ -225,8 +225,21 @@ jobs:
       - name: Swift Version
         run: swift --version
 
+      # The build uses the release commit, and 7.1.0 and older commits have no
+      # installer. Every run takes it from this workflow's own revision, so a
+      # recovery run for such a tag still installs the pinned, SHA-256-checked
+      # tools.
+      - name: Checkout gate tool installer from the workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .build/release-control
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /scripts/install-lint-tools.py
+
       - name: Install gate tools
-        run: python3 -B scripts/install-lint-tools.py
+        run: python3 -B .build/release-control/scripts/install-lint-tools.py
 
       - name: Checkout Existing gh-pages Site
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

@@ -14,6 +14,11 @@ import urllib.request
 REPOSITORY = "InnoSquadCorp/InnoRouter"
 CI_PATH = ".github/workflows/ci.yml"
 NOTICE_PATH = ".github/workflows/dependabot-review-notice.yml"
+# The notice workflow's events. A workflow_run wake-up must come from one of
+# them; CI's own wake-ups come only from pull_request. GitHub leaves
+# pull_request_review_comment suites out of a PR's checks, and one held the
+# Ready check on PR #105, so that event is not here.
+NOTICE_EVENTS = ("pull_request", "pull_request_review")
 READY = "Dependabot Merge Ready"
 APP = 15368
 BOT = {"login": "dependabot[bot]", "id": 49699333, "type": "Bot"}
@@ -438,7 +443,10 @@ def targets(api, event_name, event):
         require(path in {CI_PATH, NOTICE_PATH}, "unrecognized notification workflow")
         if path == CI_PATH and live.get("event") != "pull_request":
             return [], None
-        require(live.get("event") in {"pull_request", "pull_request_review", "pull_request_review_comment"}, "wrong notification event")
+        # A PR-context run reads the notice file from the PR's test merge, so a
+        # merge made before review comments were dropped can still report
+        # pull_request_review_comment. Such a run is rejected like any other.
+        require(live.get("event") in NOTICE_EVENTS, "wrong notification event")
         numbers = [p["number"] for p in live.get("pull_requests", [])]
         require(len(numbers) == 1, "missing/ambiguous notification PR")
         return numbers, alert if path == CI_PATH else None

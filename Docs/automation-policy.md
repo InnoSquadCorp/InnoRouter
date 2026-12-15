@@ -301,12 +301,28 @@ suite. PRs whose Ready check sat in such a suite stayed blocked with every
 required check green, first seen on PR #86. Wake-ups therefore come only from
 trusted default-branch events. `workflow_run` covers CI's `pull_request` runs
 (opened, synchronize, reopened, edited, labeled, unlabeled) and the
-permissionless notice workflow (reviews, review comments, ready for review and
-convert to draft). `push` to main, the hourly schedule and manual dispatch
+permissionless notice workflow (reviews, ready for review and convert to
+draft). `push` to main, the hourly schedule and manual dispatch
 re-read every open PR against main. They cover fork PRs, whose runs list no
 PR, and bot merges whose own events the job token suppresses. The Ready check
-now lands in a native validation workflow's suite, where the validators
-already separate it.
+now usually lands in a native validation workflow's suite, where the
+validators already separate it.
+
+The notice workflow has no `pull_request_review_comment` trigger either.
+GitHub leaves that event's suites out of the PR's checks. On 2026-12-15, on
+the heads of PRs #57 to #106, none of the 23 check runs in such suites was in
+the PR's check rollup, while every run in `pull_request` and
+`pull_request_review` suites was. On PR #105, CodeRabbit edited its inline
+comments seconds after a push, before CI's suites existed. A comment-edit
+notice run's suite was the oldest, so it held the Ready check, and the PR
+stayed blocked with every required check green. A review notice run can still
+come first and hold Ready, but the PR counts its suite. A new inline comment,
+a reply included, belongs to a submitted review, so `pull_request_review`
+still wakes the coordinator. An edit changes nothing the coordinator reads.
+Deleting a comment can only shrink or remove its thread, so it never adds a
+block; CI runs, `push` and the hourly schedule pick it up. `targets()` accepts
+only the notice's own events, and a script test keeps every workflow off
+`pull_request_review_comment` and `pull_request_target`.
 
 The permission boundary is explicit: inspection uses contents/actions/checks/PR
 read; the human eligibility check adds checks write only; bot coordination uses
@@ -356,7 +372,7 @@ observed no-bypass settings; this runtime limitation does not authorize weakenin
 
 With the existing zero-required-review-count policy, a new review/thread change
 after the last API read is not atomically locked by native protection. Supported
-review/comment events and hourly thread reconciliation invalidate Ready and
+review events and hourly thread reconciliation invalidate Ready and
 cancel requests after processing. Atomic
 review locking would require a separately approved review-policy decision.
 Turning off the variable cancels observed bot requests during reconciliation;
