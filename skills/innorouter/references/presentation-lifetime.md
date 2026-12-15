@@ -42,5 +42,5 @@ the task's outcome and clean up on failure. Use bounded test time limits rather
 than sleeps or arbitrary `Task.yield()` counts. [Consumer tests](../assets/consumer/Tests/RouterSkillExampleTests/ConsumerTests.swift)
 cover declared cancel value, caller cancellation and encode-only omission.
 
-Release contracts: [7.0 migration](https://github.com/InnoSquadCorp/InnoRouter/blob/33b0da7639105cfa8e6f5acffa3badb91b5e0254/Sources/InnoRouterUmbrella/InnoRouter.docc/Articles/Migrating-To-InnoRouter-7.md),
-[presentation handles](https://github.com/InnoSquadCorp/InnoRouter/blob/33b0da7639105cfa8e6f5acffa3badb91b5e0254/Sources/InnoRouterSwiftUI/RouterPresentationHandle.swift).
+Release contracts: [7.0 migration](https://github.com/InnoSquadCorp/InnoRouter/blob/27f39be5502b7db49da5db1ff147f4f2202ef98b/Sources/InnoRouterUmbrella/InnoRouter.docc/Articles/Migrating-To-InnoRouter-7.md),
+[presentation handles](https://github.com/InnoSquadCorp/InnoRouter/blob/27f39be5502b7db49da5db1ff147f4f2202ef98b/Sources/InnoRouterSwiftUI/RouterPresentationHandle.swift).

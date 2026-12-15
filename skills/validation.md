@@ -1,4 +1,42 @@
-# InnoRouter released skill validation — 2026-10-09
+# InnoRouter released skill validation — 2026-12-14
+
+The supported line is stable **7.1.x** (`>=7.1.0 <7.2.0`). The fixture now pins
+published **7.1.0** at `27f39be5502b7db49da5db1ff147f4f2202ef98b`.
+The remote lightweight tag and the non-draft GitHub Release "InnoRouter 7.1.0",
+published 2026-12-13T05:26:58Z, were checked independently. A 7.0.x consumer is
+now outside the supported range; the skill as tagged `7.0.1` covered 7.0.x.
+
+Fresh isolated remote consumer validation passed **12 Swift tests** in one suite
+with complete strict concurrency and warnings as errors. It used the open-source
+Swift 6.3.3 toolchain, selected with `TOOLCHAINS`, on macOS 15.8.3 x86_64 (the
+oldest supported macOS) with Xcode 26.3 installed; SwiftSyntax 604.0.0 was built
+from source, not a prebuilt. The helper checked the official tag before and after
+tests, exact SwiftPM pins/graph/workspace, both clean checkout SHAs and unchanged
+consumer source/pins. [Current machine-readable evidence](validation/consumer-evidence.json)
+is that run's `evidence.json` without its machine-local command log list, with the
+invocation recorded as `command`.
+
+The guidance now teaches the 7.1.0 additions a consumer meets first: the
+host-store factories, the nonthrowing `RouterTabHost(AppRoute.self)`, `SwiftUI.Tab`
+inside a tab router, dispatch timing, initial restore precedence and
+`settledActivation()`, stricter link admission, and link plans derived when their
+request runs. The fixture gained `DefaultTabsRoot` and the test
+`hostedStoresMatchTheirHosts`, which checks that `makeRouterHostStore()`,
+`makeRouterTabHostStore(initial:)` and `RouterTabHost(AppRoute.self)` each match
+their host; the other eleven tests are unchanged. Dispatch timing, restore
+precedence and link handling are taught from the 7.1.0 sources, changelog and
+DocC; the fixture does not exercise them, since it mounts no view and runs no
+restoration driver.
+
+A support/lock copy with a fake release SHA was rejected by the official tag
+check before any Swift command; a lock whose 7.1.0 pin lost its version was
+rejected by the fixture/support consistency check before any command.
+
+This does not establish device/scene lifecycle, Xcode-bundled, arm64 or other
+toolchains, every patch, full library release readiness or AI-host behavior.
+Those remain separate gates.
+
+## 7.0.0 release validation — 2026-10-09
 
 The supported line is stable **7.0.x** (`>=7.0.0 <7.1.0`). The fixture now pins
 published **7.0.0** at `33b0da7639105cfa8e6f5acffa3badb91b5e0254`.
@@ -10,7 +48,8 @@ Fresh isolated remote consumer validation passed **11 Swift tests** with complet
 strict concurrency and warnings as errors. The helper checked the official tag
 before and after tests, exact SwiftPM pins/graph/workspace, both clean checkout
 SHAs, SwiftSyntax prebuilt identity and unchanged consumer source/pins.
-[Current machine-readable evidence](validation/consumer-evidence.json).
+Its machine-readable evidence is preserved in Git history, for example at the
+[7.1.0 tag commit](https://github.com/InnoSquadCorp/InnoRouter/blob/27f39be5502b7db49da5db1ff147f4f2202ef98b/skills/validation/consumer-evidence.json).
 
 The fixture contains stack/tab view compile coverage and public runtime tests.
 It does not establish device/scene lifecycle, alternate toolchains, every patch,

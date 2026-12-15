@@ -34,3 +34,10 @@ public struct TabsRoot: View {
         }
     }
 }
+
+public struct DefaultTabsRoot: View {
+    public init() {}
+    public var body: some View {
+        RouterTabHost(AppRoute.self)
+    }
+}
