@@ -210,9 +210,10 @@ A prepared dated section is not publication. Keep README/checklist publication
 status explicitly pending until an owner-approved tag and publication complete.
 Confirm the final release date before that approval; unpublished preparation
 notes may still be corrected through the normal PR process. After publication of
-a release outside the bundled skill's supported range, move the skill's support
+a GA release outside the bundled skill's supported range, move the skill's support
 record and fixture pin to the new tag in its own PR, with fresh evidence from
 `skills/innorouter/scripts/validate_consumer.py` recorded in `skills/validation.md`.
+A pre-release does not move them: the skill's support excludes pre-releases.
 
 The release preflight reads `CHANGELOG.md` from the tag commit itself. A GA tag
 is accepted only when `Unreleased` contains no remaining release entries and

@@ -8,12 +8,16 @@ Test an accepted URL beside foreign-origin and invalid-input controls. Applicati
 authentication effects belong outside routing policies; pending links retain the
 complete plan and must be revalidated after the session changes.
 
-7.1 admission is stricter: origins match byte for byte after ASCII case folding,
-user information is rejected in any form, and percent-encoding that is not valid
-UTF-8 is never a typed value. A host without `linkHandling` derives a link's plan
-when its request runs. A link no host can apply on arrival is decided then too and,
-if still inapplicable, ends as a rejected request that `RouterEvent` observers see
-with the `.deepLink` source.
+7.1 admission is stricter. Generated `@Router` resolvers and `.allowlisted`
+pipelines match origins byte for byte after ASCII case folding and reject user
+information in any form; `.trustedInProcess` skips these checks and suits only
+URLs the process builds itself. Percent-encoding that is not valid UTF-8 is never
+a typed value. A host without `linkHandling` derives a link's plan when its
+request runs. A link that resolves to a route but that no host can apply on
+arrival is decided then too and, if still inapplicable, ends as a rejected request
+that `RouterEvent` observers see with the `.deepLink` source. A URL that resolves
+to no route submits no request and produces no `RouterEvent`; a `linkHandling`
+host reports it only to its own `onEvent`.
 
 For exact state, copy `RouterStateDraft(existingState)`, change the draft and call
 `try draft.build(resourceBudget:)`. Submit `RouterPlan(state:)` through the owning

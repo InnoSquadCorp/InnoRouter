@@ -37,6 +37,11 @@ let store = try AppRoute.makeRouterStore(configuration: .init(hostDescriptor: .i
 already carries. `try AppRoute.makeRouterTabHostStore(initial: .home)`,
 `makeRouterSplitHostStore(...)` and `makeRouterThreeColumnSplitHostStore(...)`
 (not on watchOS) declare `RouterTabHost(store:)` and the split hosts the same way.
+A tab Store made with `orphanPolicy: .preserveDormant` needs
+`RouterTabHost(store: store, orphanPolicy: .preserveDormant)`: the policy is
+part of the declared shape, so a mismatch throws `.rendererMismatch`. A
+`hostDescriptor` already in the configuration is kept and the factory's
+`orphanPolicy` ignored, so match the host to that descriptor.
 
 Mark parameterless tab roots with `@TabItem`. Explicit `id:` preserves scope
 identity across case renames; Codable route payload migration is still separate.

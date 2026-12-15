@@ -32,9 +32,12 @@ consumer checks.
 3. Let the host own its default store. If application policy/restoration needs
    ownership, create one Store at that boundary and configure its independent
    host declaration before mounting; 7.1's `makeRouterHostStore()` and
-   `makeRouterTabHostStore(...)` return Stores already declared for the default
-   hosts. Scopes and feature hosts project that same authority; they do not
-   create another navigation store.
+   `makeRouterTabHostStore(...)` return Stores already declared for their hosts.
+   Pass `RouterTabHost(store:orphanPolicy:)` the tab factory's `orphanPolicy`,
+   or it throws `.rendererMismatch`. A `hostDescriptor` already in the
+   configuration is kept and the factory's `orphanPolicy` ignored, so match the
+   host to that descriptor. Scopes and feature hosts project that same
+   authority; they do not create another navigation store.
 4. Since 7.0, edit `RouterStateDraft`, then `try build(resourceBudget:)` and submit
    a `RouterPlan`. `RouterState` is externally read-only. Input-bearing Store
    factories and tab/split hosts throw; handle setup failure explicitly outside
