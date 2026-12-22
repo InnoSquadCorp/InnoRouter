@@ -23,7 +23,7 @@ struct RouterNineteenthReviewConflictTests {
             enum AppRoute {
                 case home
                 static var routerTabs: [String] { [] }
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -55,7 +55,7 @@ struct RouterNineteenthReviewConflictTests {
             enum AppRoute {
                 case editor
                 static var routerScenes: [String] { [] }
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -88,7 +88,7 @@ struct RouterNineteenthReviewConflictTests {
             enum AppRoute {
                 case editor
                 enum Scene {}
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,

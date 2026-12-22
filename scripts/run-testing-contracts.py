@@ -51,7 +51,7 @@ manifest = {
     'fixture_decoder_body_revision': args.fixture_decoder_body_revision,
     'excluded': ['SwiftUI rendering and native callbacks', 'OSLog emission',
                  'Apple platform capabilities', 'Macros/System umbrella exports',
-                 'shipped product graph', 'Swift 6.3 floor', 'release gate'],
+                 'shipped product graph', 'Swift 6.2 floor', 'release gate'],
     'files': [], 'substitutions': [], 'excluded_sources': [],
     'expected_known_issues': ['RouterTestStoreTests intentionally exercises finish() diagnostics with withKnownIssue; this is a positive diagnostic assertion, not an accepted runtime failure'],
 }

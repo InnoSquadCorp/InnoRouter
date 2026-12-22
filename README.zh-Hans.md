@@ -18,7 +18,7 @@
 
 ## 要求与安装
 
-- Swift 6.3+ (`swift-tools-version: 6.3`)
+- Swift 6.2+ (`swift-tools-version: 6.2`)。7.1.0 及更早版本需要 Swift 6.3+
 - iOS / iPadOS / Mac Catalyst 18+, macOS 15+, tvOS 18+, watchOS 11+, visionOS 2+
 
 将依赖和产品分别加入 Package.swift 对应的数组。`from:` 允许兼容的 7.x 更新；精确固定版本请用 `exact: "7.1.0"`。普通应用只需导入 `InnoRouter`。可选产品为 `InnoRouterTesting` 和 `InnoRouterInspector`。

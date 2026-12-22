@@ -24,7 +24,7 @@ struct RouterCompositionMacroTests {
             #if os(macOS)
                 case conditional(ChildRoute)
             #endif
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -62,7 +62,7 @@ struct RouterCompositionMacroTests {
                 case conditional(ChildRoute)
             #endif
             #endif
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -96,7 +96,7 @@ struct RouterCompositionMacroTests {
                 @FeatureRoute
             #endif
                 case conditional(ChildRoute)
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -132,7 +132,7 @@ struct RouterCompositionMacroTests {
             #if DEBUG
                 case debug(DebugRoute)
             #endif
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -161,7 +161,7 @@ struct RouterCompositionMacroTests {
             expandedSource: """
             enum AppRoute {
                 case account
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -192,7 +192,7 @@ struct RouterCompositionMacroTests {
             enum AppRoute {
                 case account(AccountRoute)
                 static var routerFeatureCatalog: [String] { [] }
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -223,7 +223,7 @@ struct RouterCompositionMacroTests {
             enum AppRoute {
                 case account(AccountRoute)
                 case routerFeatureCatalog
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -258,12 +258,12 @@ struct RouterCompositionMacroTests {
             #if DEBUG
                 static var routerFeatureCatalog: [String] { [] }
             #endif
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension AppRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -321,12 +321,12 @@ struct RouterCompositionMacroTests {
             enum AppRoute {
                 case account(AccountRoute)
                 case search(route: SearchRoute)
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension AppRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -548,12 +548,12 @@ struct RouterCompositionMacroTests {
             expandedSource: """
             enum AppRoute: RouterTabRoute {
                 case home
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension AppRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -631,7 +631,7 @@ struct RouterCompositionMacroTests {
             expandedSource: """
             enum AppRoute {
                 case home
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { TabView { Tab("Home", systemImage: "house") { EmptyView() } } }
                 static let first = Tab(rawValue: "home")
                 static let second = Tab.home
@@ -643,7 +643,7 @@ struct RouterCompositionMacroTests {
             }
 
             extension AppRoute: InnoRouterSwiftUI.DestinationRoute, InnoRouterSwiftUI.RouterTabRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -727,7 +727,7 @@ struct RouterCompositionMacroTests {
             expandedSource: """
             enum AppRoute {
                 case home
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
                 static func make<Tab: Builder>(_ type: Tab.Type) -> Tab { Tab { "built" } }
                 struct Box<Tab: Builder> {
@@ -736,7 +736,7 @@ struct RouterCompositionMacroTests {
             }
 
             extension AppRoute: InnoRouterSwiftUI.DestinationRoute, InnoRouterSwiftUI.RouterTabRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -789,7 +789,7 @@ struct RouterCompositionMacroTests {
             expandedSource: """
             enum AppRoute {
                 case home
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -832,7 +832,7 @@ struct RouterCompositionMacroTests {
             enum AppRoute {
 
                 case home
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -876,12 +876,12 @@ struct RouterCompositionMacroTests {
             enum AppRoute {
                 case home
                 case detail(id: String)
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension AppRoute: InnoRouterSwiftUI.DestinationRoute, InnoRouterSwiftUI.RouterTabRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -935,12 +935,12 @@ struct RouterCompositionMacroTests {
             enum AppRoute {
                 case home
                 case settings
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension AppRoute: InnoRouterSwiftUI.DestinationRoute, InnoRouterSwiftUI.RouterTabRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -1007,12 +1007,12 @@ struct RouterCompositionMacroTests {
             enum AppRoute {
                 case home
                 case `default`
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension AppRoute: InnoRouterSwiftUI.DestinationRoute, InnoRouterSwiftUI.RouterTabRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -1076,7 +1076,7 @@ struct RouterCompositionMacroTests {
             enum AppRoute {
                 case home
                 case settings
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -1108,7 +1108,7 @@ struct RouterCompositionMacroTests {
             enum AppRoute {
                 case home
                 case settings
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -1140,7 +1140,7 @@ struct RouterCompositionMacroTests {
             enum AppRoute {
                 case home
                 case `default`
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -1170,7 +1170,7 @@ struct RouterCompositionMacroTests {
                 expandedSource: """
                 enum AppRoute {
                     case home
-                    @Swift.MainActor @SwiftUI.ViewBuilder
+                    @_Concurrency.MainActor @SwiftUI.ViewBuilder
                     var destination: some View { EmptyView() }
                 }
                 """,
@@ -1199,7 +1199,7 @@ struct RouterCompositionMacroTests {
             let persistedID = "home"
             enum AppRoute {
                 case home
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -1227,7 +1227,7 @@ struct RouterCompositionMacroTests {
             let persistedID = "home"
             enum AppRoute {
                 case home
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -1262,12 +1262,12 @@ struct RouterCompositionMacroTests {
                 case editor
                 case login
                 case edit(id: String)
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension AppRoute: InnoRouterSwiftUI.DestinationRoute, InnoRouterSwiftUI.RouterSceneRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -1315,12 +1315,12 @@ struct RouterCompositionMacroTests {
             enum AvailablePresentationRoute {
                 @available(macOS 26, *)
                 case future
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension AvailablePresentationRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -1358,12 +1358,12 @@ struct RouterCompositionMacroTests {
                 @available(iOS, introduced: 18, obsoleted: 27)
                 @available(tvOS, unavailable)
                 case future(id: String)
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension MultiAvailablePresentationRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -1403,12 +1403,12 @@ struct RouterCompositionMacroTests {
                 @available(macOS 26, *)
             #endif
                 case future
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension ConditionalPresentationRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -1464,12 +1464,12 @@ struct RouterCompositionMacroTests {
                 @available(tvOS, deprecated: 27)
             #endif
                 case future(id: String)
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension NestedConditionalPresentationRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -1516,12 +1516,12 @@ struct RouterCompositionMacroTests {
                 static let marker = "@PresentationResult"
             #endif
                 case home
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension PresentationTextRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -1555,7 +1555,7 @@ struct RouterCompositionMacroTests {
                 case approval
             #endif
             #endif
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -1588,7 +1588,7 @@ struct RouterCompositionMacroTests {
             #if DEBUG
                 case debug
             #endif
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -1623,12 +1623,12 @@ struct RouterCompositionMacroTests {
             #if DEBUG
                 static let marker = "@Scene"
             #endif
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension SceneTextRoute: InnoRouterSwiftUI.DestinationRoute, InnoRouterSwiftUI.RouterSceneRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -1670,7 +1670,7 @@ struct RouterCompositionMacroTests {
                 @Scene(.window)
             #endif
                 case debug
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -1708,7 +1708,7 @@ struct RouterCompositionMacroTests {
                 case debug
             #endif
             #endif
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -1744,7 +1744,7 @@ struct RouterCompositionMacroTests {
             #if DEBUG
                 case debug
             #endif
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -1778,12 +1778,12 @@ struct RouterCompositionMacroTests {
                 case leaf
                 case edit(value1: Int, Self)
                 case recursiveResult
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension PresentationEdgeRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -1819,12 +1819,12 @@ struct RouterCompositionMacroTests {
             enum AppRoute {
                 case catalog(CatalogRoute)
                 case routerFeatureCatalog(Int)
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension AppRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -1881,12 +1881,12 @@ struct RouterCompositionMacroTests {
             indirect enum TreeRoute {
                 case child(Self)
                 case leaf
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension TreeRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination

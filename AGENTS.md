@@ -28,7 +28,7 @@ examples, public docs, or API.
 
 ## Requirements
 
-- Swift 6.3+
+- Swift 6.2+
 - iOS/iPadOS 18+, macOS 15+, tvOS 18+, watchOS 11+, visionOS 2+
 
 ## Common commands

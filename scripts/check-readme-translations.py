@@ -54,7 +54,7 @@ def check(root: Path) -> list[str]:
         elif blocks != expected_blocks:
             errors.append(f'{filename}: Swift snippets differ from English')
         required = (
-            f'from: "{version}"', f'exact: "{version}"', 'Swift 6.3+',
+            f'from: "{version}"', f'exact: "{version}"', 'Swift 6.2+',
             '.product(name: "InnoRouter", package: "InnoRouter")',
             'iOS / iPadOS / Mac Catalyst 18+', 'macOS 15+', 'tvOS 18+', 'watchOS 11+', 'visionOS 2+',
             f'/releases/tag/{version}', f'v{fixture}', 'Docs/Archive/README-translations.md',

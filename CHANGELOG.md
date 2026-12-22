@@ -8,6 +8,11 @@ are bare semver (no leading `v`).
 
 ### Changed
 
+- **The package builds with Swift 6.2 (Xcode 26.3) and later; 7.1.0 required
+  Swift 6.3.** `swift-tools-version` is now 6.2. `@Router` writes
+  `@_Concurrency.MainActor` instead of `@Swift.MainActor` in its expansion,
+  because Swift 6.2 does not find `MainActor` through the `Swift` module. Both
+  names mean the same actor, so call sites and generated API are unchanged.
 - The bundled Codex and Claude Code skill supports stable 7.1.x
   (`>=7.1.0 <7.2.0`) instead of 7.0.x. Its consumer fixture pins the published
   7.1.0 tag and passed 12 tests, and its guidance covers the 7.1.0 host-store

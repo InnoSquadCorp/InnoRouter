@@ -70,13 +70,13 @@ struct RouterDeepLinkExpansionMacroTests {
             expandedSource: """
             public enum AppRoute {
                 case product(id: Foundation.UUID, featured: Swift.Bool, page: Swift.Int?)
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
 
                 var destination: some View { EmptyView() }
             }
 
             extension AppRoute: InnoRouterSwiftUI.DestinationRoute, InnoRouterDeepLink.DeepLinkRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 public static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -177,12 +177,12 @@ struct RouterDeepLinkExpansionMacroTests {
                 case paged(value: Foundation.UUID, page: Swift.Int?)
                 case identifier(value: Foundation.UUID)
                 case name(value: Swift.String)
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension TypedFallbackRoute: InnoRouterSwiftUI.DestinationRoute, InnoRouterDeepLink.DeepLinkRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -343,12 +343,12 @@ struct RouterDeepLinkExpansionMacroTests {
             expandedSource: """
             enum GenericRoute<Value: Hashable & Sendable & DeepLinkParameterValue> {
                 case value(value: Value)
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension GenericRoute: InnoRouterSwiftUI.DestinationRoute, InnoRouterDeepLink.DeepLinkRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -429,13 +429,13 @@ struct RouterDeepLinkExpansionMacroTests {
             enum AppTab {
                 case home
                 case settings
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
 
                 var destination: some View { EmptyView() }
             }
 
             extension AppTab: InnoRouterSwiftUI.DestinationRoute, InnoRouterSwiftUI.RouterTabRoute, InnoRouterDeepLink.DeepLinkRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -569,12 +569,12 @@ struct RouterDeepLinkDiagnosticMacroTests {
             expandedSource: """
             enum PlainRoute {
                 case home
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension PlainRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -677,7 +677,7 @@ struct RouterDeepLinkDiagnosticMacroTests {
             expandedSource: """
             enum InvalidOriginRoute {
                 case home
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -706,7 +706,7 @@ struct RouterDeepLinkDiagnosticMacroTests {
             expandedSource: """
             enum MissingHostRoute {
                 case home
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -734,7 +734,7 @@ struct RouterDeepLinkDiagnosticMacroTests {
             expandedSource: """
             enum InvalidRoute {
                 case home
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -764,7 +764,7 @@ struct RouterDeepLinkDiagnosticMacroTests {
             expandedSource: """
             enum InvalidRoute {
                 case home, settings
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -801,7 +801,7 @@ struct RouterDeepLinkDiagnosticMacroTests {
             expandedSource: """
             enum InvalidRoute {
                 case home
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -830,7 +830,7 @@ struct RouterDeepLinkDiagnosticMacroTests {
             enum InvalidRoute {
                 @available(iOS 18, *)
                 case home
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -866,7 +866,7 @@ struct RouterDeepLinkDiagnosticMacroTests {
             #if DEBUG
                 case debug
             #endif
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -903,7 +903,7 @@ struct RouterDeepLinkDiagnosticMacroTests {
                 @DeepLink("/debug")
             #endif
                 case debug
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -941,7 +941,7 @@ struct RouterDeepLinkDiagnosticMacroTests {
                 @available(macOS 14, *)
             #endif
                 case home
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -977,7 +977,7 @@ struct RouterDeepLinkDiagnosticMacroTests {
             expandedSource: """
             enum InvalidRoute {
                 \(caseDeclaration)
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -1018,7 +1018,7 @@ struct RouterDeepLinkDiagnosticMacroTests {
             expandedSource: """
             enum InvalidRoute {
                 \(caseDeclaration)
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -1094,7 +1094,7 @@ struct RouterDeepLinkDiagnosticMacroTests {
             expandedSource: """
             enum InvalidRoute {
             \(declarations)
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -1135,7 +1135,7 @@ struct RouterDeepLinkDiagnosticMacroTests {
             enum ManualRoute {
                 case home
                 static func resolveDeepLink(_ url: Foundation.URL) -> Self? { nil }
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -1173,7 +1173,7 @@ struct RouterDeepLinkDiagnosticMacroTests {
             #if DEBUG
                 static func resolveDeepLink(_ url: Foundation.URL) -> Self? { nil }
             #endif
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -1207,7 +1207,7 @@ struct RouterDeepLinkDiagnosticMacroTests {
             enum ManualRoute {
                 case home
                 func deepLinkURL(origin: DeepLinkOrigin) -> URL? { nil }
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
             """,
@@ -1238,12 +1238,12 @@ struct RouterDeepLinkDiagnosticMacroTests {
             expandedSource: """
             enum PlainRoute {
                 case home
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension PlainRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -1290,12 +1290,12 @@ struct RouterDeepLinkDiagnosticMacroTests {
             expandedSource: """
             enum RedundantRoute: DeepLinkRoute {
                 case home
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension RedundantRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination

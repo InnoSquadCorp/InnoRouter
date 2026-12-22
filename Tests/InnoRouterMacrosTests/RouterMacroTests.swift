@@ -30,7 +30,7 @@ struct RouterMacroTests {
             expandedSource: """
             enum AppRoute {
                 case settings
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
 
                 var destination: some View {
                     switch self {
@@ -41,7 +41,7 @@ struct RouterMacroTests {
             }
 
             extension AppRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -60,7 +60,7 @@ struct RouterMacroTests {
             enum AppRoute {
                 case settings
 
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 var destination: some SwiftUI.View {
                     SettingsView()
@@ -71,7 +71,7 @@ struct RouterMacroTests {
             enum AppRoute {
                 case settings
 
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 var destination: some SwiftUI.View {
                     SettingsView()
@@ -79,7 +79,7 @@ struct RouterMacroTests {
             }
 
             extension AppRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -103,12 +103,12 @@ struct RouterMacroTests {
             expandedSource: """
             public enum PublicRoute {
                 case settings
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 private var destination: some View { SettingsView() }
             }
 
             extension PublicRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 public static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -237,14 +237,14 @@ struct RouterMacroTests {
             expandedSource: """
             enum ExplicitGetter {
                 case settings
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View {
                     get { SettingsView() }
                 }
             }
 
             extension ExplicitGetter: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -304,7 +304,7 @@ struct RouterMacroTests {
             expandedSource: """
             enum ManualDestination {
                 case settings
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { SettingsView() }
                 static func destination(for route: Self) -> some View { route.destination }
             }
@@ -334,7 +334,7 @@ struct RouterMacroTests {
             expandedSource: """
             enum GenericDestination<Value: Hashable & Sendable> {
                 case detail(Value)
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { DetailView(value: self) }
                 static func destination(for route: GenericDestination<Value>) -> some View { route.destination }
             }
@@ -364,13 +364,13 @@ struct RouterMacroTests {
             expandedSource: """
             enum StyledDestination {
                 case settings
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { SettingsView() }
                 static func destination(for style: Int) -> String { "Style \\(style)" }
             }
 
             extension StyledDestination: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -392,12 +392,12 @@ struct RouterMacroTests {
             """,
             expandedSource: """
             enum RootOnlyRoute {
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { EmptyView() }
             }
 
             extension RootOnlyRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -429,12 +429,12 @@ struct RouterMacroTests {
             expandedSource: """
             enum RedundantRoute: DestinationRoute {
                 case settings
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { SettingsView() }
             }
 
             extension RedundantRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -469,12 +469,12 @@ struct RouterMacroTests {
             expandedSource: """
             enum RedundantRoute: Route {
                 case settings
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { SettingsView() }
             }
 
             extension RedundantRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -514,12 +514,12 @@ struct RouterMacroTests {
             expandedSource: """
             enum RedundantRoute: Route {
                 case settings
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { SettingsView() }
             }
 
             extension RedundantRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -562,12 +562,12 @@ struct RouterMacroTests {
             expandedSource: """
             enum RedundantRoute: Codable, Route {
                 case settings
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { SettingsView() }
             }
 
             extension RedundantRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
@@ -610,12 +610,12 @@ struct RouterMacroTests {
             expandedSource: """
             enum GenericRoute<Value: Hashable & Sendable> {
                 case detail(Value)
-                @Swift.MainActor @SwiftUI.ViewBuilder
+                @_Concurrency.MainActor @SwiftUI.ViewBuilder
                 var destination: some View { DetailView(value: self) }
             }
 
             extension GenericRoute: InnoRouterSwiftUI.DestinationRoute {
-                @Swift.MainActor
+                @_Concurrency.MainActor
                 @SwiftUI.ViewBuilder
                 internal static func destination(for route: Self) -> some SwiftUI.View {
                     route.destination
