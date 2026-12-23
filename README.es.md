@@ -18,7 +18,7 @@ Esta guía corresponde a **7.1.0**, [publicada el 13 de diciembre de 2026 (UTC)]
 
 ## Requisitos e instalación
 
-- Swift 6.2+ (`swift-tools-version: 6.2`). Las versiones hasta la 7.1.0 requieren Swift 6.3+
+- Swift 6.2+ (`swift-tools-version: 6.2`) en las versiones posteriores a la 7.1.0; la 7.1.0 requiere Swift 6.3+
 - iOS / iPadOS / Mac Catalyst 18+, macOS 15+, tvOS 18+, watchOS 11+, visionOS 2+
 
 Añade la dependencia y el producto a los arrays correspondientes de Package.swift. `from:` permite actualizaciones compatibles 7.x; usa `exact: "7.1.0"` para fijar la versión. Las aplicaciones importan `InnoRouter`; `InnoRouterTesting` e `InnoRouterInspector` son productos opcionales.

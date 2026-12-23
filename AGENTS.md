@@ -28,7 +28,9 @@ examples, public docs, or API.
 
 ## Requirements
 
-- Swift 6.2+
+- Swift 6.2+ for the package. `principle-gates.sh` and
+  `external-consumer-smoke.sh` need Swift 6.3+, because the helper packages they
+  build still declare tools 6.3.
 - iOS/iPadOS 18+, macOS 15+, tvOS 18+, watchOS 11+, visionOS 2+
 
 ## Common commands
