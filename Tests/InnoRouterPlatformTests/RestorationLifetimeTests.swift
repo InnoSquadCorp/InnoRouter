@@ -149,7 +149,76 @@ private final class RestorationMount {
     }
 }
 
-@Suite("Mounted restoration lifetime", .serialized, .timeLimit(.minutes(1)))
+/// Shows one plain window before the first mounted test of the process.
+///
+/// The first window a process shows also starts the platform's rendering and
+/// input services. On a cold visionOS simulator that has blocked the main
+/// thread for more than a minute, so whichever mounted test ran first exceeded
+/// its time limit before it reached its first wait. A suite's scope runs
+/// outside the time limit of each test, so the start-up cost is paid here and
+/// the limits keep measuring the tests alone. The window shows no InnoRouter
+/// view, so a hang in the product still fails the test that meets it.
+private struct FirstWindowWarmUp: SuiteTrait, TestScoping {
+    @MainActor private static let firstWindow = Task { @MainActor in
+        let start = ContinuousClock.now
+        let mount = RestorationMount(AnyView(Text(verbatim: "Warm-up")))
+        // Render now instead of in a later turn, which would belong to a test.
+        CATransaction.flush()
+        mount.close()
+        print("[mounted-lifetime] first window took \(start.duration(to: .now))")
+    }
+
+    func provideScope(
+        for test: Test,
+        testCase: Test.Case?,
+        performing function: @Sendable () async throws -> Void
+    ) async throws {
+        await Self.firstWindow.value
+        try await function()
+    }
+}
+
+/// Waits for `condition`, optionally laying out `mount` on every turn.
+///
+/// The mounted window is never ordered on screen, so AppKit schedules no
+/// display pass for it. A change that reaches SwiftUI only through
+/// observation (such as the injected scene phase) is therefore rendered
+/// only when something asks the host to lay out; draining the main queue
+/// alone leaves the view on its previous value.
+///
+/// The five seconds count turns of the main queue, not wall-clock time. The
+/// awaited work advances on the same main queue as this loop, so while one
+/// turn is blocked neither can move. A wall-clock deadline that expires during
+/// such a turn fails before the work gets its next turn, although nothing is
+/// wrong with it. One turn therefore uses up at most 100 milliseconds. A
+/// condition that stays false still times out, and the suite's time limit
+/// still bounds the wall-clock time.
+@MainActor
+private func until(
+    pumping mount: RestorationMount? = nil,
+    _ condition: () -> Bool
+) async throws {
+    var remaining = Duration.seconds(5)
+    while !condition() {
+        try Task.checkCancellation()
+        guard remaining > .zero else { throw LifetimeTimeout() }
+        let turnStart = ContinuousClock.now
+        mount?.layout()
+        await drainUI()
+        remaining -= min(turnStart.duration(to: .now), .milliseconds(100))
+    }
+}
+
+@MainActor
+private func drainUI() async {
+    await withCheckedContinuation { continuation in
+        DispatchQueue.main.async { continuation.resume() }
+    }
+}
+
+private struct LifetimeTimeout: Error {}
+
+@Suite("Mounted restoration lifetime", .serialized, FirstWindowWarmUp(), .timeLimit(.minutes(1)))
 @MainActor
 struct RestorationLifetimeTests {
     @Test("A mounted background transition preserves a failed restoration")
@@ -313,35 +382,7 @@ struct RestorationLifetimeTests {
         // Keep SceneStorage/URL handling in the separate native consumer probe.
         AnyView(Text(verbatim: "Root").routerStateRestoration(driver))
     }
-
-    /// Waits for `condition`, optionally laying out `mount` on every turn.
-    ///
-    /// The mounted window is never ordered on screen, so AppKit schedules no
-    /// display pass for it. A change that reaches SwiftUI only through
-    /// observation (such as the injected scene phase) is therefore rendered
-    /// only when something asks the host to lay out; draining the main queue
-    /// alone leaves the view on its previous value.
-    private func until(
-        pumping mount: RestorationMount? = nil,
-        _ condition: () -> Bool
-    ) async throws {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
-        while !condition() {
-            try Task.checkCancellation()
-            guard ContinuousClock.now < deadline else { throw LifetimeTimeout() }
-            mount?.layout()
-            await drainUI()
-        }
-    }
-
-    private func drainUI() async {
-        await withCheckedContinuation { continuation in
-            DispatchQueue.main.async { continuation.resume() }
-        }
-    }
 }
-
-private struct LifetimeTimeout: Error {}
 
 private enum ImmersiveLifetimeRoute: DestinationRoute, RouterSceneRoute {
     case theater
@@ -374,7 +415,7 @@ private struct ImmersiveLifetimeRoot: View {
     }
 }
 
-@Suite("Mounted immersive lifetime", .serialized, .timeLimit(.minutes(1)))
+@Suite("Mounted immersive lifetime", .serialized, FirstWindowWarmUp(), .timeLimit(.minutes(1)))
 @MainActor
 struct MountedImmersiveLifetimeTests {
     @Test("Native disappearance owns its appearance token", arguments: [false, true])
@@ -421,17 +462,6 @@ struct MountedImmersiveLifetimeTests {
         #expect(observation.finished == (replaceBeforeDetach ? 0 : 1))
         #expect((store.state.immersiveSpace != nil) == replaceBeforeDetach)
         #expect(store.revision == (replaceBeforeDetach ? 2 : 1))
-    }
-
-    private func until(_ condition: () -> Bool) async throws {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
-        while !condition() {
-            try Task.checkCancellation()
-            guard ContinuousClock.now < deadline else { throw LifetimeTimeout() }
-            await withCheckedContinuation { continuation in
-                DispatchQueue.main.async { continuation.resume() }
-            }
-        }
     }
 }
 #endif
