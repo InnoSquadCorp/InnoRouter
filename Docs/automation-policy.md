@@ -43,6 +43,27 @@ contents access and non-persisted checkout credentials. OIDC exists only in the
 main-push Codecov upload job, which consumes the validated coverage artifact.
 No PR or candidate publishes Pages, a tag/Release, or performance history.
 
+## Minimum-toolchain lane
+
+`swift-floor.yml` builds the package and runs its tests with Swift 6.2.4 (Xcode
+26.3), the `swift-tools-version` floor. The gates above build with Swift 6.3.3
+or newer and cannot see code that only a newer compiler accepts. The lane fails
+if the selected compiler is not the minor version that `Package.swift` declares.
+
+It is not a gate. It is in neither the ruleset nor the validation inventory,
+**CI Required** does not read it, and main does not run it. It runs on pull
+requests that change `Package.swift`, `Package.resolved`, `Sources`, `Tests`,
+`Examples`, `ExamplesSmoke` or the workflow itself, Markdown excepted, and on
+manual dispatch. The path filter is safe because no required check depends on
+it. A schedule would spend macOS runners on unchanged source and report a break
+only after its merge.
+
+The automatic-merge coordinator requires every additional check on a Dependabot
+PR to succeed, so a Dependabot PR that starts this lane also waits for it. The
+lane does not wake the coordinator: if it finishes after `CI`, the hourly
+schedule picks the PR up. Merged-PR cleanup cancels a run that is still
+unfinished after its PR merges.
+
 ## Verified-tree reuse on main
 
 A squash merge onto an unchanged base gives main the tree that the pull

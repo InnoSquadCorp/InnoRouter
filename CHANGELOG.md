@@ -20,6 +20,12 @@ are bare semver (no leading `v`).
   and initial restore precedence. Validation is recorded in
   [skills/validation.md](skills/validation.md).
 
+### Maintenance
+
+- A `swift-floor` workflow builds the package and runs its tests with Swift
+  6.2.4 (Xcode 26.3) on macOS 15 for pull requests that change what the package
+  build compiles. It is not a required check.
+
 ## 7.1.0 - 2026-12-13
 
 Every change below is additive or a fix. No public symbol was removed; six

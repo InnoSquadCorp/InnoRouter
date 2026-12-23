@@ -1,9 +1,10 @@
 name: macos-15-runtime
 
-# Runs the package tests on macOS 15, the oldest macOS the package supports.
-# Every other lane runs on macOS 26, so a runtime difference on the deployment
-# floor would otherwise go unobserved. macOS 15 images do not ship an Xcode
-# with Swift 6.3, so the lane installs the matching swift.org toolchain.
+# Runs the package tests on macOS 15, the oldest macOS the package supports,
+# with the release compiler. The other lanes with that compiler test on macOS
+# 26, and `swift-floor` tests macOS 15 with the oldest supported Swift. macOS 15
+# images do not ship an Xcode with Swift 6.3, so the lane installs the matching
+# swift.org toolchain.
 #
 # Manual only: it is not a required check and takes no part in the aggregate.
 
