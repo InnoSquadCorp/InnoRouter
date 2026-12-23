@@ -160,7 +160,9 @@ toolchain family. The forward `xcode-27` job described below is the one
 deliberate exception. **When cutting a new release, audit and optionally
 bump that pin everywhere** — see the release checklist below.
 
-`swift-tools-version: 6.3` is the package floor. The macro target admits
+`swift-tools-version: 6.2` is the package floor. No CI lane builds with Swift
+6.2 yet: every lane runs 6.3.3 or newer, and the floor was checked by hand with
+Xcode 26.3 (Swift 6.2.4). The macro target admits
 `swift-syntax` `"603.0.2"..<"605.0.0"`, the 603 and 604 lines, and every
 release workflow runs on `macos-26` with Xcode 26.6, whose host compiler
 reports Swift 6.3.3. The committed root and consumer locks use 604.0.0 together. The platform workspace resolves like a new consumer, which takes the
@@ -180,8 +182,8 @@ upper bound only after that job passes on the new line.
 | --- | --- | --- | --- |
 | GitHub Actions runner | **macos-26** | `runs-on` in every compiling workflow under `.github/workflows/` | The runner image must provide the pinned Xcode version. |
 | Minimum Xcode for releasing | **26.6** | `xcode-version` in every workflow under `.github/workflows/` except the forward `xcode-27` job | Bumping requires updating every workflow file in the same commit. |
-| Bundled Swift host compiler | Swift 6.3.3 (with Xcode 26.6) | `swift --version` on the pinned Xcode | Must match the package's supported Swift line. |
-| Package supported Swift floor | **Swift 6.3** | `swift-tools-version` line in `Package.swift` | Raising belongs in a major release. |
+| Bundled Swift host compiler | Swift 6.3.3 (with Xcode 26.6) | `swift --version` on the pinned Xcode | Must be at least the package's supported Swift floor. |
+| Package supported Swift floor | **Swift 6.2** | `swift-tools-version` line in `Package.swift` | Raising belongs in a major release. No CI lane covers it yet. |
 | `swift-syntax` constraint | `"603.0.2"..<"605.0.0"` (603.x and 604.x) | `Package.swift` macro plugin dependency | Raising the upper bound requires both macro suites on the new line; the `xcode-27` job runs them on the newest admitted version. |
 | Forward toolchain lane | `xcode-27` runner, Xcode **27.0** | `xcode-27` job in `principle-gates.yml` | Preview image, bumped independently of the release pin. It does not replace the pinned release gates. |
 | Apple platform floor | iOS 18 / iPadOS 18 / macOS 15 / tvOS 18 / watchOS 11 / visionOS 2 | `platforms` block in `Package.swift` | Raising belongs in a major release. |

@@ -4,8 +4,10 @@ Macro-first typed navigation for SwiftUI.
 
 ## Release and requirements
 
-This catalog describes stable InnoRouter **7.0.0**. Use Swift 6.3+ with
-iOS/iPadOS/Mac Catalyst 18+, macOS 15+, tvOS 18+, watchOS 11+, or visionOS 2+.
+This catalog describes stable InnoRouter **7.0.0**, which requires Swift 6.3+
+and iOS/iPadOS/Mac Catalyst 18+, macOS 15+, tvOS 18+, watchOS 11+, or
+visionOS 2+. Version 7.1.0 has the same requirements; releases after 7.1.0
+support Swift 6.2+.
 Apps import the `InnoRouter` product; `InnoRouterTesting` and
 `InnoRouterInspector` are optional. Platform-specific scenes and presentations
 retain their availability constraints. Read <doc:Migrating-To-InnoRouter-7>

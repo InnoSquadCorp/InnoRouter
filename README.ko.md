@@ -18,7 +18,7 @@ SwiftUI를 위한 매크로 중심의 타입 안전 내비게이션입니다. �
 
 ## 요구 사항과 설치
 
-- Swift 6.3+ (`swift-tools-version: 6.3`)
+- Swift 6.2+ (`swift-tools-version: 6.2`): 7.1.0 다음 릴리스부터 적용되며, 7.1.0에는 Swift 6.3+가 필요합니다
 - iOS / iPadOS / Mac Catalyst 18+, macOS 15+, tvOS 18+, watchOS 11+, visionOS 2+
 
 Package.swift의 의존성과 제품 배열에 각각 추가하세요. `from:`은 호환되는 7.x 업데이트를 허용하며, 정확히 고정하려면 `exact: "7.1.0"`을 사용합니다. 일반 앱은 `InnoRouter`만 import합니다. 선택 제품은 `InnoRouterTesting`, `InnoRouterInspector`입니다.

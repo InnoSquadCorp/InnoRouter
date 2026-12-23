@@ -107,7 +107,7 @@ final class ShadowedSwiftUITabCallFinder: SyntaxVisitor {
     /// type alias, a function, an enum case, or a value such as a stored
     /// closure.
     private func rebindsTab(_ declarations: [Syntax]) -> Bool {
-        declarations.contains { declaration in
+        declarations.contains { (declaration: Syntax) -> Bool in
             // A declaration inside any `#if` clause may be the active one;
             // the macro cannot evaluate build conditions, so it assumes so.
             if let conditional = declaration.as(IfConfigDeclSyntax.self) {
@@ -128,13 +128,17 @@ final class ShadowedSwiftUITabCallFinder: SyntaxVisitor {
             if let enumCase = declaration.as(EnumCaseDeclSyntax.self) {
                 return enumCase.elements.contains { $0.name.text == "Tab" }
             }
-            let name = declaration.as(TypeAliasDeclSyntax.self)?.name
-                ?? declaration.as(StructDeclSyntax.self)?.name
-                ?? declaration.as(ClassDeclSyntax.self)?.name
-                ?? declaration.as(EnumDeclSyntax.self)?.name
-                ?? declaration.as(ActorDeclSyntax.self)?.name
-                ?? declaration.as(FunctionDeclSyntax.self)?.name
-            return name?.text == "Tab"
+            // An optional chain of these casts is too much for the Swift 6.2 type
+            // checker. A declaration has one kind, so at most one is non-nil.
+            let names: [TokenSyntax?] = [
+                declaration.as(TypeAliasDeclSyntax.self)?.name,
+                declaration.as(StructDeclSyntax.self)?.name,
+                declaration.as(ClassDeclSyntax.self)?.name,
+                declaration.as(EnumDeclSyntax.self)?.name,
+                declaration.as(ActorDeclSyntax.self)?.name,
+                declaration.as(FunctionDeclSyntax.self)?.name,
+            ]
+            return names.contains { $0?.text == "Tab" }
         }
     }
 }

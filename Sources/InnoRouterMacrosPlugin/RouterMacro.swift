@@ -33,7 +33,7 @@ public struct RouterMacro: MemberAttributeMacro, ExtensionMacro {
 
         var attributes: [AttributeSyntax] = []
         if !hasAttribute(named: "MainActor", on: variable) {
-            attributes.append(AttributeSyntax(attributeName: qualifiedType(module: "Swift", name: "MainActor")))
+            attributes.append(AttributeSyntax(attributeName: qualifiedType(module: "_Concurrency", name: "MainActor")))
         }
         if !hasAttribute(named: "ViewBuilder", on: variable) {
             attributes.append(AttributeSyntax(attributeName: qualifiedType(module: "SwiftUI", name: "ViewBuilder")))
@@ -253,7 +253,7 @@ private func makeRouterExtensions(
     let extensionDecl = try ExtensionDeclSyntax(
         """
         extension \(type)\(raw: conformanceClause) {
-            @Swift.MainActor
+            @_Concurrency.MainActor
             @SwiftUI.ViewBuilder
             \(raw: access) static func destination(for route: Self) -> some SwiftUI.View {
                 route.destination

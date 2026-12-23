@@ -69,7 +69,7 @@ PUBLIC_DOCS=(
 )
 for path in "${PUBLIC_DOCS[@]}"; do require_file "$path"; done
 
-require_literal Package.swift "swift-tools-version: 6.3" "Package.swift must remain on Swift 6.3"
+require_literal Package.swift "swift-tools-version: 6.2" "Package.swift must keep the Swift 6.2 floor"
 
 # The runtime states the release identity; the documentation must agree with
 # it. Pinning a literal here instead made every version after 6.0.0 fail the
@@ -95,7 +95,7 @@ python3 scripts/test-check-readme-translations.py || failures=1
 python3 scripts/check-readme-translations.py || failures=1
 
 for readme in README.md README.ko.md README.es.md README.de.md README.zh-Hans.md README.ja.md README.ru.md; do
-  require_literal "$readme" "Swift 6.3+" "$readme must document Swift 6.3+"
+  require_literal "$readme" "Swift 6.2+" "$readme must document Swift 6.2+"
   require_literal "$readme" "from: \"$RUNTIME_VERSION\"" "$readme must install the $RUNTIME_VERSION line"
   require_literal "$readme" '.product(name: "InnoRouter", package: "InnoRouter")' "$readme must use the umbrella product"
   require_literal "$readme" "@Router" "$readme must lead with macro-first setup"

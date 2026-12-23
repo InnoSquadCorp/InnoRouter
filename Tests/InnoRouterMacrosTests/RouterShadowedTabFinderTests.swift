@@ -78,6 +78,30 @@ struct RouterShadowedTabFinderTests {
         """) == [11])
     }
 
+    @Test("Every kind of nested type named Tab counts as a rebinding")
+    func everyNestedTypeKind() throws {
+        #expect(try flaggedLines("""
+        enum AppRoute {
+            struct ClassScope {
+                final class Tab { init(_ title: String, content: () -> Void) {} }
+                static let value = Tab("a") {}
+            }
+            struct EnumScope {
+                enum Tab { init(_ title: String, content: () -> Void) { self = .b }; case b }
+                static let value = Tab("c") {}
+            }
+            struct ActorScope {
+                actor Tab { init(_ title: String, content: () -> Void) {} }
+                static let value = Tab("d") {}
+            }
+            struct Unrelated {
+                final class Tabs {}
+                var body: some View { TabView { Tab("e", systemImage: "f") { EmptyView() } } }
+            }
+        }
+        """) == [16])
+    }
+
     @Test("A body that rebinds Tab locally is not searched")
     func localRebinding() throws {
         #expect(try flaggedLines("""
