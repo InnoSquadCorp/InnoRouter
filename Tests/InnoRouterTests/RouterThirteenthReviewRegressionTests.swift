@@ -533,6 +533,14 @@ struct RouterThirteenthReviewNativeHostTests {
             observations: observations
         )
         await render(host)
+        // The scene driver reports the open on a later main-actor turn than the
+        // one `render` waits for, so wait for the event itself.
+        _ = await waitUntil {
+            observations.sceneEvents.contains {
+                guard case .openedWindow(let window, _) = $0 else { return false }
+                return window.route == .second
+            }
+        }
 
         #expect(observations.paths.keys.contains(1))
         #expect(observations.sceneEvents.contains {
@@ -558,6 +566,14 @@ struct RouterThirteenthReviewNativeHostTests {
         ))
         let window = makeWindow(host)
         await render(host)
+        // Count only after the initial open arrives. A late one would look like
+        // a second open below.
+        #expect(await waitUntil {
+            observations.sceneEvents.contains {
+                guard case .openedWindow(let window, _) = $0 else { return false }
+                return window.id == id && window.route == .first
+            }
+        })
 
         let initialOpenCount = observations.sceneEvents.filter {
             guard case .openedWindow = $0 else { return false }

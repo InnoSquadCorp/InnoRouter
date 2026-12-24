@@ -10,7 +10,8 @@
     ".github/workflows/performance-smoke.yml",
     ".github/workflows/platforms.yml",
     ".github/workflows/principle-gates.yml",
-    ".github/workflows/sanitizers.yml"
+    ".github/workflows/sanitizers.yml",
+    ".github/workflows/swift-floor.yml"
   ],
   "always_preserved_workflows": [
     ".github/workflows/dependabot-auto-merge.yml",
