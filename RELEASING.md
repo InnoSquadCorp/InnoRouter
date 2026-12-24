@@ -198,7 +198,9 @@ upper bound only after that job passes on the new line.
 To bump the Xcode pin, confirm that the matching runner image provides it,
 then change `runs-on` and `xcode-version` in every compiling workflow file
 in a single commit, leaving the `swift-floor` and `macos-15-runtime` workflows
-and the forward `xcode-27` job on their own images.
+and the forward `xcode-27` job on their own images. `macos-15-runtime` installs
+the release compiler from swift.org, so set its `SWIFT_RELEASE` to the Swift
+version of the new Xcode in the same commit.
 Regenerate the public-API baseline with the same toolchain
 (`Baselines/PublicAPI` is symbol-graph–sensitive), and rerun
 `./scripts/principle-gates.sh` locally before tagging.
