@@ -25,15 +25,12 @@ on:
       - "ExamplesSmoke/**"
       - "!**/*.md"
       - .github/workflows/swift-floor.yml
+  # No `ref` input: a manual run must test the commit that its check reports on,
+  # because the Dependabot coordinator reads the newest check by name.
   workflow_dispatch:
-    inputs:
-      ref:
-        description: Commit, branch, or tag to test
-        required: false
-        type: string
 
 concurrency:
-  group: swift-floor-${{ github.event.pull_request.number || inputs.ref || github.ref }}
+  group: swift-floor-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -46,7 +43,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ inputs.ref || github.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Select the oldest supported Xcode

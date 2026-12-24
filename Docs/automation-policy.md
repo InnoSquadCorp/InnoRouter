@@ -54,9 +54,9 @@ It is not a gate. It is in neither the ruleset nor the validation inventory,
 **CI Required** does not read it, and main does not run it. It runs on pull
 requests that change `Package.swift`, `Package.resolved`, `Sources`, `Tests`,
 `Examples`, `ExamplesSmoke` or the workflow itself, Markdown excepted, and on
-manual dispatch. The path filter is safe because no required check depends on
-it. A schedule would spend macOS runners on unchanged source and report a break
-only after its merge.
+manual dispatch, which tests the branch or tag it is dispatched on. The path
+filter is safe because no required check depends on it. A schedule would spend
+macOS runners on unchanged source and report a break only after its merge.
 
 The automatic-merge coordinator requires every additional check on a Dependabot
 PR to succeed, so a Dependabot PR that starts this lane also waits for it. The
