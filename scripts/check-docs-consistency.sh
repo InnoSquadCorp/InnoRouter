@@ -69,6 +69,23 @@ PUBLIC_DOCS=(
 )
 for path in "${PUBLIC_DOCS[@]}"; do require_file "$path"; done
 
+# One set of maintainer obligations for both entry points.
+python3 - <<'GUIDANCE' || failures=1
+from pathlib import Path
+
+if Path("CLAUDE.md").read_text().strip() != "@AGENTS.md":
+    raise SystemExit("[check-docs-consistency] CLAUDE.md must import the shared AGENTS.md")
+guide = " ".join(Path("AGENTS.md").read_text().split())
+for obligation, terms in {
+    "build isolation": (".build", "--scratch-path"),
+    "regression control": ("pre-fix", "controls"),
+    "performance contract": ("observable behavior", "measurement"),
+    "macro edits": ("diagnostic", "fixedSource"),
+}.items():
+    if not all(term in guide for term in terms):
+        raise SystemExit(f"[check-docs-consistency] missing maintainer guidance for {obligation}")
+GUIDANCE
+
 require_literal Package.swift "swift-tools-version: 6.2" "Package.swift must keep the Swift 6.2 floor"
 
 # The runtime states the release identity; the documentation must agree with
