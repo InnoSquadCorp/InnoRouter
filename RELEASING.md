@@ -163,7 +163,8 @@ checklist below.
 
 `swift-tools-version: 6.2` is the package floor. The `swift-floor` workflow
 builds the package and runs its tests with Xcode 26.3 (Swift 6.2.4) on
-`macos-15`, on pull requests that change what the package build compiles and on
+`macos-15`, and compiles the library products with it for every other supported
+platform, on pull requests that change what the package build compiles and on
 manual dispatch. It is not a required check; see
 [Minimum-toolchain lane](Docs/automation-policy.md#minimum-toolchain-lane).
 Every other lane runs 6.3.3 or newer. The macro target admits
@@ -188,7 +189,7 @@ upper bound only after that job passes on the new line.
 | Minimum Xcode for releasing | **26.6** | `xcode-version` in every workflow under `.github/workflows/` except `swift-floor.yml`; the forward `xcode-27` job uses its image's default | Bumping requires updating every workflow file in the same commit. |
 | Bundled Swift host compiler | Swift 6.3.3 (with Xcode 26.6) | `swift --version` on the pinned Xcode | Must be at least the package's supported Swift floor. |
 | Package supported Swift floor | **Swift 6.2** | `swift-tools-version` line in `Package.swift` | Raising belongs in a major release. |
-| Minimum-toolchain lane | `macos-15` runner, Xcode **26.3** (Swift 6.2.4) | `swift-floor.yml` | Fails when its compiler is not the declared floor, so change both in the same commit. Not a required check. |
+| Minimum-toolchain lane | `macos-15` runner, Xcode **26.3** (Swift 6.2.4) | `swift-floor.yml` | Builds and tests for macOS, then compiles the library products for the iOS, tvOS, watchOS and visionOS simulators and Mac Catalyst. Fails when its compiler is not the declared floor, so change both in the same commit. Its visionOS probe names the visionOS floor itself, so change that with the platform floor. Not a required check; the release checklist asks for a green run. |
 | `swift-syntax` constraint | `"603.0.2"..<"605.0.0"` (603.x and 604.x) | `Package.swift` macro plugin dependency | Raising the upper bound requires both macro suites on the new line; the `xcode-27` job runs them on the newest admitted version. |
 | Forward toolchain lane | `xcode-27` runner, Xcode **27.0** | `xcode-27` job in `principle-gates.yml` | Preview image, bumped independently of the release pin. It does not replace the pinned release gates. |
 | Apple platform floor | iOS 18 / iPadOS 18 / macOS 15 / tvOS 18 / watchOS 11 / visionOS 2 | `platforms` block in `Package.swift` | Raising belongs in a major release. |
@@ -408,6 +409,10 @@ versioned changelog.
   green `Apple platform gates / Platforms Required`. Main's `CI` run for that
   commit may show the platforms gate as skipped by verified-tree reuse. The
   local `./scripts/principle-gates.sh --platforms=all` probe is compile-only.
+- The `swift-floor` lane is green on the release-prep head before the tag. The
+  release-prep pull request starts it by changing `InnoRouterVersion.swift`; if
+  it did not run, dispatch it on that branch. It is not a required check, so
+  neither the merge nor auto-merge waits for it.
 - Macro, canonical store, deep-link, testing, and inspector docs reflect current symbols.
 - Release notes links point to the current README, RELEASING guide, and DocC portal.
 - `xcode-version` in `principle-gates.yml`, `platforms.yml`,
