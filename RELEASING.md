@@ -411,8 +411,9 @@ versioned changelog.
   local `./scripts/principle-gates.sh --platforms=all` probe is compile-only.
 - The `swift-floor` lane is green on the release-prep head before the tag. The
   release-prep pull request starts it by changing `InnoRouterVersion.swift`; if
-  it did not run, dispatch it on that branch. It is not a required check, so
-  neither the merge nor auto-merge waits for it.
+  it did not run, dispatch it on that branch. It is not a required check: only
+  the Dependabot coordinator waits for it, on Dependabot's own pull requests, so
+  neither the merge of the release-prep pull request nor its auto-merge does.
 - Macro, canonical store, deep-link, testing, and inspector docs reflect current symbols.
 - Release notes links point to the current README, RELEASING guide, and DocC portal.
 - `xcode-version` in `principle-gates.yml`, `platforms.yml`,

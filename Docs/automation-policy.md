@@ -70,9 +70,11 @@ manual dispatch, which tests the branch or tag it is dispatched on. The path
 filter is safe because no required check depends on it. A schedule would spend
 macOS runners on unchanged source and report a break only after its merge.
 
-Because it is not a gate, no merge and no automatic merge waits for it. A
-release does: the [release checklist](../RELEASING.md#release-checklist) asks
-for a green run on the release-prep head before the tag.
+Because it is not a gate, a person's merge does not wait for it, and neither
+does GitHub's auto-merge. The automatic-merge coordinator does wait for it on a
+Dependabot PR, as the next paragraph says. A release asks for it by hand: the
+[release checklist](../RELEASING.md#release-checklist) wants a green run on the
+release-prep head before the tag.
 
 The automatic-merge coordinator requires every additional check on a Dependabot
 PR to succeed, so a Dependabot PR that starts this lane also waits for it. The
