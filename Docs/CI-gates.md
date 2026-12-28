@@ -195,6 +195,15 @@ Default response order:
    in `scripts/check-public-api.sh`, review the diff, and update the independent
    symbol budget only when the growth itself is intentional.
 
+A macOS job that GitHub never assigned to a runner is not a gate failure. The
+job is `cancelled`, has no steps, and carries the annotation "The job was not
+acquired by Runner of type hosted even after multiple attempts".
+`unacquired-rerun.yml` reports such runs in its run summary, and reruns their
+failed jobs once `INNO_UNACQUIRED_RERUN` is `enabled`; see
+[Unacquired-job rerun](automation-policy.md#unacquired-job-rerun). While the
+variable is unset, rerun the failed jobs by hand: the original workflows first,
+then the `CI` validation run.
+
 ## See also
 
 - [`RELEASING.md`](../RELEASING.md) — tag/release flow that reruns this script.

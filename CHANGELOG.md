@@ -27,6 +27,9 @@ are bare semver (no leading `v`).
   build compiles. It is not a required check.
 - Two more native-host tests wait for the scene driver's window event instead of
   assuming that it arrives within one main-queue turn.
+- An `unacquired-rerun` workflow reports CI runs whose jobs GitHub never
+  assigned to a runner, and reruns their failed jobs once the repository
+  variable `INNO_UNACQUIRED_RERUN` is `enabled`.
 
 ## 7.1.0 - 2026-12-13
 

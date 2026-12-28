@@ -1,0 +1,124 @@
+name: Unacquired job rerun
+
+# GitHub sometimes never assigns a hosted macOS runner: the job waits queued,
+# is cancelled unacquired, and its run fails without a code fault. This trusted
+# default-branch workflow asks GitHub to rerun the failed jobs of such a run.
+#
+# workflow_run is a wake-up only. No event payload is read: each run re-reads
+# main's head and every open pull request against main from the API, and it
+# never checks out pull request code. release.yml is not listed, so a
+# candidate or publication run is never rerun. See "Unacquired-job rerun" in
+# Docs/automation-policy.md.
+on:
+  workflow_run:
+    workflows:
+      - CI
+      - principle-gates
+      - docs-ci
+      - coverage
+      - migration-smoke
+      - performance-smoke
+      - sanitizers
+      - platforms
+      - swift-floor
+    types: [completed]
+  schedule:
+    - cron: '32 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One executor at a time: both jobs share a job-level concurrency group, and
+# the variable selects at most one of them. A newer pending job may replace an
+# older pending one, because each rereads every target. A workflow-level group
+# would let every completion displace a pending run, including the many whose
+# job is skipped. GitHub does not document whether a skipped job can displace
+# one too; if it does, the hourly schedule still looks.
+jobs:
+  inspect:
+    name: Report unacquired jobs
+    # Without the switch, a read-only report of what would be rerun. A first
+    # attempt that succeeded leaves nothing to rerun; the schedule covers the
+    # validation that timed out while it waited for one.
+    if: >-
+      github.repository == 'InnoSquadCorp/InnoRouter' &&
+      github.ref == 'refs/heads/main' &&
+      github.workflow_ref == 'InnoSquadCorp/InnoRouter/.github/workflows/unacquired-rerun.yml@refs/heads/main' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'success' || github.event.workflow_run.run_attempt > 1) &&
+      vars.INNO_UNACQUIRED_RERUN != 'enabled'
+    concurrency:
+      group: unacquired-rerun
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      pull-requests: read
+    steps:
+      - name: Checkout immutable trusted rerun source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/unacquired_rerun.py
+            /scripts/unacquired_rerun_plan.py
+            /scripts/ci-managed-checks.py
+      - name: Report or rerun unacquired jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_SOURCE_SHA: ${{ github.workflow_sha }}
+          RERUN_AGGREGATE_ACTIVE: ${{ vars.INNOROUTER_CI_AGGREGATE }}
+          # This job has no write permission and never passes --apply.
+          RERUN_ENABLE_WRITES: ''
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ "$RERUN_ENABLE_WRITES" == 'enabled' ]]; then args+=(--apply); fi
+          python3 -B scripts/unacquired_rerun.py "${args[@]}"
+
+  rerun:
+    name: Rerun unacquired jobs
+    if: >-
+      github.repository == 'InnoSquadCorp/InnoRouter' &&
+      github.ref == 'refs/heads/main' &&
+      github.workflow_ref == 'InnoSquadCorp/InnoRouter/.github/workflows/unacquired-rerun.yml@refs/heads/main' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'success' || github.event.workflow_run.run_attempt > 1) &&
+      vars.INNO_UNACQUIRED_RERUN == 'enabled'
+    concurrency:
+      group: unacquired-rerun
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write
+      checks: read
+      pull-requests: read
+    steps:
+      - name: Checkout immutable trusted rerun source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/unacquired_rerun.py
+            /scripts/unacquired_rerun_plan.py
+            /scripts/ci-managed-checks.py
+      - name: Report or rerun unacquired jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_SOURCE_SHA: ${{ github.workflow_sha }}
+          RERUN_AGGREGATE_ACTIVE: ${{ vars.INNOROUTER_CI_AGGREGATE }}
+          # Only the owner's repository variable selects this job and --apply.
+          RERUN_ENABLE_WRITES: ${{ vars.INNO_UNACQUIRED_RERUN == 'enabled' && 'enabled' || 'disabled' }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ "$RERUN_ENABLE_WRITES" == 'enabled' ]]; then args+=(--apply); fi
+          python3 -B scripts/unacquired_rerun.py "${args[@]}"

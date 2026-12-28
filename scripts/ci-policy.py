@@ -25,6 +25,7 @@ WORKFLOW_IMPACT = {
     "release.yml": set(JOBS),
     "dependabot-auto-merge.yml": set(),
     "dependabot-review-notice.yml": set(),
+    "unacquired-rerun.yml": set(),
 }
 # Gates a main merge may take from its pull request's validation of the
 # identical tree (scripts/ci_verified_tree.py). policy, coverage and the

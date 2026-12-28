@@ -485,6 +485,97 @@ and the job then fails. The CLI is a dry run unless the trusted job passes
 Both jobs check out only the three cleanup files at the immutable workflow SHA
 with persisted credentials disabled.
 
+## Unacquired-job rerun
+
+`unacquired-rerun.yml` asks GitHub to rerun the failed jobs of a CI run whose
+jobs no hosted runner ever took. When GitHub has no macOS runner to assign, a
+job waits queued until GitHub cancels it, and its run fails although none of
+its steps ran. On 2026-12-24 the `platforms` run of PR #110 needed five
+attempts over nine hours for that reason alone. The workflow replaces those
+manual reruns and nothing else: a job that ran a step and did not succeed is
+never rerun automatically.
+
+A job counts as unacquired only when all of this holds in the run's latest
+attempt. The job is `cancelled` and has no runner and no steps. Its check run
+was created by GitHub Actions in the run's own check suite. That check run
+carries exactly one failure annotation, GitHub's "The job was not acquired by
+Runner of type hosted even after multiple attempts". The annotation is the
+deciding evidence: a queued job that was cancelled on purpose has the same job
+fields and a different annotation, such as "The run was canceled by @login."
+The rule reads no runner label, so it covers every hosted runner.
+
+GitHub's rerun of failed jobs reruns every unsuccessful job of a run together
+with the jobs that depend on them, so a run is rerun whole or not at all. A run
+is eligible when it completed with `failure` and every job of its latest
+attempt succeeded, was skipped, is unacquired, or is a reporting job that
+failed in its reporting step and nowhere else: "Require every matrix" in
+`Platforms Required` and `Sanitizers Required`, "Require exact planned
+dependencies" in `CI Required`. Any other unsuccessful job leaves the whole run
+to a person, and so does a run that ended `cancelled`.
+
+For an open pull request the executor works in three stages, and a later stage
+waits until the earlier one has passed:
+
+1. It reruns the eligible runs of the seven original workflows and of
+   `swift-floor.yml`.
+2. Once the newest run of each original workflow has passed, it reruns the
+   newest validation run, when that run has unacquired jobs of its own or
+   failed only in `CI Required`'s "Reuse original protected checks during
+   rollout" step. That bridge step fails as soon as one original workflow has
+   failed, so an earlier rerun would only fail again. `swift-floor` is not a
+   gate and nothing waits for it.
+3. Once the validation has passed, it reruns a newer metadata-only run that
+   failed only in "Verify prior validation for metadata".
+
+Every stage requires an open, mergeable pull request into main from this
+repository whose base is main's current head and whose number, head, base and
+`merge_commit_sha` equal those in the title of the newest validation run.
+Otherwise the pull request needs a fresh CI run and nothing of it is rerun.
+Only the newest run of a workflow for that head counts, and only when it is
+linked to exactly this pull request. A `CI` run is not rerun while another
+`CI` run of the same head is unfinished, because they share a cancelling
+concurrency group. On main the executor reruns the newest `CI` run of main's
+current commit under the same job rule.
+
+No run is rerun once it has five attempts, counting manual ones, or more than
+24 hours after it was created. The workflow does not wake on its own
+completion.
+
+Dependabot pull requests get the first two stages. The coordinator judges a
+run by its newest attempt, so it accepts a rerun that passes, as it already
+does after a manual rerun. A failed metadata-only run on a Dependabot pull
+request is left alone, because the coordinator rejects a metadata-only run
+that failed in any attempt.
+
+The workflow runs when `CI`, an original workflow or `swift-floor` completes,
+on an hourly schedule and on manual dispatch. A first attempt that succeeded
+starts no job. `workflow_run` is a wake-up only: no event payload reaches a
+step, and each run re-reads main's head and every open pull request against
+main from the API. Both jobs and the executor require this repository,
+`refs/heads/main` and main's own workflow file, and both jobs check out only
+the three executor files at the immutable workflow SHA with persisted
+credentials disabled. Pull request code, artifacts and logs are never
+downloaded. `release.yml` is neither a trigger nor in the executor's workflow
+list, so a release candidate or publication run is never rerun. Both jobs share
+one job-level concurrency group without `cancel-in-progress`; a newer pending
+job may replace an older pending one because each rereads every target.
+
+The executor is a dry run unless the trusted job passes `--apply`. Only
+`INNO_UNACQUIRED_RERUN=enabled` selects the `actions: write` job. Unset or any
+other value selects the read-only job, whose run summary lists what it would
+rerun and why it left other runs alone. The executor's API client permits
+`GET` and one write, `POST .../actions/runs/<id>/rerun-failed-jobs`.
+Immediately before each request it re-reads main's head, the pull request and
+the run, and sends nothing if any of them changed. A request that fails is not
+sent again. A rejected target is reported without blocking the others, and the
+job then fails.
+
+Three things can only be observed on a real unacquired run, so the variable
+stays unset until they are: that the dry-run report names the run and its
+unacquired jobs correctly, that GitHub accepts a rerun requested with the job
+token, and that the completed rerun attempt wakes this workflow and the
+Dependabot coordinator. If it does not wake them, the hourly schedules do.
+
 ## Public package operations
 
 InnoRouter already appears in SPI's official
