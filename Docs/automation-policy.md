@@ -73,8 +73,9 @@ macOS runners on unchanged source and report a break only after its merge.
 Because it is not a gate, a person's merge does not wait for it, and neither
 does GitHub's auto-merge. The automatic-merge coordinator does wait for it on a
 Dependabot PR, as the next paragraph says. A release asks for it by hand: the
-[release checklist](../RELEASING.md#release-checklist) wants a green run on the
-release-prep head before the tag.
+[release checklist](../RELEASING.md#release-checklist) wants a green run whose
+head SHA is the release candidate's, from a manual dispatch, before the tag. A
+run on the release-prep pull request does not stand in for it.
 
 The automatic-merge coordinator requires every additional check on a Dependabot
 PR to succeed, so a Dependabot PR that starts this lane also waits for it. The

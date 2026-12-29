@@ -409,11 +409,16 @@ versioned changelog.
   green `Apple platform gates / Platforms Required`. Main's `CI` run for that
   commit may show the platforms gate as skipped by verified-tree reuse. The
   local `./scripts/principle-gates.sh --platforms=all` probe is compile-only.
-- The `swift-floor` lane is green on the release-prep head before the tag. The
-  release-prep pull request starts it by changing `InnoRouterVersion.swift`; if
-  it did not run, dispatch it on that branch. It is not a required check: only
-  the Dependabot coordinator waits for it, on Dependabot's own pull requests, so
-  neither the merge of the release-prep pull request nor its auto-merge does.
+- The `swift-floor` lane is green on the release candidate itself before the
+  tag: the head SHA of its run is the candidate SHA. Neither main's `CI` nor
+  `release.yml` runs it, so dispatch it on a ref whose head is the candidate,
+  which is `main` right after the release-prep merge:
+  `gh workflow run swift-floor.yml --ref main`. The release-prep pull request
+  also starts the lane by changing `InnoRouterVersion.swift`, but that run tests
+  a topic-branch merge and does not stand in for the candidate's. The lane is
+  not a required check: only the Dependabot coordinator waits for it, on
+  Dependabot's own pull requests, so nothing in the release flow waits for it or
+  fails without it.
 - Macro, canonical store, deep-link, testing, and inspector docs reflect current symbols.
 - Release notes links point to the current README, RELEASING guide, and DocC portal.
 - `xcode-version` in `principle-gates.yml`, `platforms.yml`,
