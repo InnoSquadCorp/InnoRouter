@@ -25,6 +25,10 @@ are bare semver (no leading `v`).
 - A `swift-floor` workflow builds the package and runs its tests with Swift
   6.2.4 (Xcode 26.3) on macOS 15 for pull requests that change what the package
   build compiles. It is not a required check.
+- The `swift-floor` workflow also compiles the library products with Swift
+  6.2.4 for the iOS, tvOS, watchOS and visionOS simulators and for Mac Catalyst,
+  which no lane had built with the floor compiler. The release checklist asks
+  for a green run on the release candidate's own SHA.
 - Two more native-host tests wait for the scene driver's window event instead of
   assuming that it arrives within one main-queue turn.
 - An `unacquired-rerun` workflow reports CI runs whose jobs GitHub never

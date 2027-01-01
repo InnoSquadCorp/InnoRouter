@@ -50,6 +50,18 @@ No PR or candidate publishes Pages, a tag/Release, or performance history.
 or newer and cannot see code that only a newer compiler accepts. The lane fails
 if the selected compiler is not the minor version that `Package.swift` declares.
 
+That build and those tests compile for macOS alone. The same job then compiles
+`InnoRouterDeveloperToolsSmoke` and `InnoRouterMacroFirstSmoke`, the two
+consumer targets that the platforms gate also builds, for the iOS, tvOS, watchOS
+and visionOS simulators and for Mac Catalyst. Between them the two depend on all
+three library products, so code inside `#if os(iOS)`, `os(tvOS)`, `os(watchOS)`,
+`os(visionOS)` or `canImport(UIKit)` meets the floor compiler too. These probes
+only compile: `swift build --triple` with a platform's SDK links and runs
+nothing, and needs no simulator runtime. Platform tests run with the release
+compiler alone, in the platforms gate. A failed macOS test does not skip the
+probes, and a failed macOS build does. SwiftPM 6.2 needs extra compiler flags
+for visionOS and Mac Catalyst; the workflow explains them where it passes them.
+
 It is not a gate. It is in neither the ruleset nor the validation inventory,
 **CI Required** does not read it, and main does not run it. It runs on pull
 requests that change `Package.swift`, `Package.resolved`, `Sources`, `Tests`,
@@ -57,6 +69,13 @@ requests that change `Package.swift`, `Package.resolved`, `Sources`, `Tests`,
 manual dispatch, which tests the branch or tag it is dispatched on. The path
 filter is safe because no required check depends on it. A schedule would spend
 macOS runners on unchanged source and report a break only after its merge.
+
+Because it is not a gate, a person's merge does not wait for it, and neither
+does GitHub's auto-merge. The automatic-merge coordinator does wait for it on a
+Dependabot PR, as the next paragraph says. A release asks for it by hand: the
+[release checklist](../RELEASING.md#release-checklist) wants a green run whose
+head SHA is the release candidate's, from a manual dispatch, before the tag. A
+run on the release-prep pull request does not stand in for it.
 
 The automatic-merge coordinator requires every additional check on a Dependabot
 PR to succeed, so a Dependabot PR that starts this lane also waits for it. The

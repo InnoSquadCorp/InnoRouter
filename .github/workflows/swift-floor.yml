@@ -1,8 +1,9 @@
 name: swift-floor
 
 # Builds and tests the package with the oldest Swift it supports, the
-# `swift-tools-version` floor in Package.swift. Every other lane builds with
-# Swift 6.3.3 or newer, so code that only a newer compiler accepts would
+# `swift-tools-version` floor in Package.swift, and compiles the library
+# products with it for every other supported platform. Every other lane builds
+# with Swift 6.3.3 or newer, so code that only a newer compiler accepts would
 # otherwise go unobserved. macos-15 is the oldest supported macOS, and Xcode
 # 26.3 (Swift 6.2.4) is the newest Xcode its image has.
 #
@@ -68,7 +69,96 @@ jobs:
           fi
 
       - name: Build the package and its tests
+        id: build
         run: swift build --build-tests
 
       - name: Run the package tests
         run: swift test --jobs 2 --no-parallel
+
+      # The two steps above compile for macOS alone, so they never see code
+      # inside `#if os(iOS)`, `os(tvOS)`, `os(watchOS)`, `os(visionOS)` or
+      # `canImport(UIKit)`. This step compiles the two consumer targets that the
+      # platforms gate also builds, and with them all three library products,
+      # for each other platform. It neither links nor runs anything, so it needs
+      # each platform's SDK from Xcode and no simulator runtime.
+      #
+      # A failed test does not skip it, so one run reports both. A failed build
+      # does: the same error would only repeat once for each platform.
+      - name: Compile the library products for the other platforms
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          toolsets="$RUNNER_TEMP/swift-floor-toolsets"
+          mkdir -p "$toolsets"
+          {
+            echo "| Platform | Target | Result | Seconds |"
+            echo "| --- | --- | --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          failures=()
+
+          # Reads the platform table at the end of the loop on descriptor 3,
+          # because `swift build` would otherwise consume it as its input.
+          while read -r name triple sdk_name <&3; do
+            if ! sdk="$(xcrun --sdk "$sdk_name" --show-sdk-path)" ||
+               ! platform="$(xcrun --sdk "$sdk_name" --show-sdk-platform-path)"; then
+              failures+=("$name: Xcode has no $sdk_name SDK")
+              continue
+            fi
+
+            # Flags for the target platform go in a toolset file. `-Xswiftc`
+            # would also reach the macro plugin's host build and recompile
+            # swift-syntax every time the flags change.
+            options=(--triple "$triple" --sdk "$sdk")
+            extra=()
+            case "$name" in
+              visionOS)
+                # SwiftPM 6.2 takes visionOS for macOS: it appends the macOS
+                # deployment version to the triple (`xros2.015.0`) and leaves
+                # out the directory that holds Testing.framework. The compiler
+                # uses the last `-target` it is given, which is this one.
+                extra=(-target "$triple" -F "$platform/Developer/Library/Frameworks")
+                ;;
+              Mac-Catalyst)
+                # SwiftPM does not add the Catalyst half of the macOS SDK.
+                extra=(
+                  -Fsystem "$sdk/System/iOSSupport/System/Library/Frameworks"
+                  -I "$sdk/System/iOSSupport/usr/lib/swift"
+                )
+                ;;
+            esac
+            if [[ ${#extra[@]} -gt 0 ]]; then
+              toolset="$toolsets/$name.json"
+              python3 -c 'import json, pathlib, sys; pathlib.Path(sys.argv[1]).write_text(json.dumps({"schemaVersion": "1.0", "swiftCompiler": {"extraCLIOptions": sys.argv[2:]}}))' \
+                "$toolset" "${extra[@]}"
+              options+=(--toolset "$toolset")
+            fi
+
+            for target in InnoRouterDeveloperToolsSmoke InnoRouterMacroFirstSmoke; do
+              started=$SECONDS
+              echo "::group::$name: $target"
+              if swift build "${options[@]}" --target "$target"; then
+                result=passed
+              else
+                result=failed
+                failures+=("$name: $target does not compile")
+              fi
+              elapsed=$((SECONDS - started))
+              echo "::endgroup::"
+              echo "$name: $target $result in ${elapsed}s"
+              echo "| $name | $target | $result | $elapsed |" >> "$GITHUB_STEP_SUMMARY"
+            done
+          done 3<<'PLATFORMS'
+          iOS arm64-apple-ios18.0-simulator iphonesimulator
+          tvOS arm64-apple-tvos18.0-simulator appletvsimulator
+          watchOS arm64-apple-watchos11.0-simulator watchsimulator
+          visionOS arm64-apple-xros2.0-simulator xrsimulator
+          Mac-Catalyst arm64-apple-ios18.0-macabi macosx
+          PLATFORMS
+
+          if [[ ${#failures[@]} -gt 0 ]]; then
+            for failure in "${failures[@]}"; do
+              echo "::error::$failure"
+            done
+            exit 1
+          fi
