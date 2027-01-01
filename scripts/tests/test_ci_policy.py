@@ -38,6 +38,7 @@ class SelectionTests(unittest.TestCase):
             ([".github/workflows/migration-smoke.yml"], {"policy", "migration"}),
             ([".github/workflows/sanitizers.yml"], {"policy", "sanitizers"}),
             ([".github/workflows/dependabot-auto-merge.yml"], {"policy"}),
+            ([".github/workflows/unacquired-rerun.yml"], {"policy"}),
             (["Sources/InnoRouterMacrosPlugin/RouterMacro.swift"], set(policy.JOBS)),
             (["NativeSceneSmoke/Sources/Fixture.swift"], {"policy", "core", "platforms", "remote-consumer"}),
             (["MigrationSmoke/Before/Package.swift"], {"policy", "migration"}),
