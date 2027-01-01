@@ -191,7 +191,7 @@ if rg -n '\b(LifecycleAware|LifecycleSignals|lifecycleSignals)\b' \
 fi
 
 echo "[lint-source-gates] Checking optional intent dispatch usage"
-if rg -n "navigationIntent\\?\\.send" Sources Examples ExamplesSmoke README.md RELEASING.md CLAUDE.md Docs --glob '*.swift' --glob '*.md'; then
+if rg -n "navigationIntent\\?\\.send" Sources Examples ExamplesSmoke README.md RELEASING.md AGENTS.md CLAUDE.md Docs --glob '*.swift' --glob '*.md'; then
   echo "[lint-source-gates] Failed: optional intent dispatch usage found"
   exit 1
 fi
@@ -263,19 +263,19 @@ if rg -n '^\s*///.*\b(NavigationStore|ModalStore|FlowStore|AppShellStore|Adaptiv
 fi
 
 echo "[lint-source-gates] Checking documentation for semver tag formatting"
-if rg -n '\bvX\.Y\.Z\b|\bv[0-9]+\.[0-9]+\.[0-9]+\b' README.md RELEASING.md CLAUDE.md Docs Sources --glob '*.md'; then
+if rg -n '\bvX\.Y\.Z\b|\bv[0-9]+\.[0-9]+\.[0-9]+\b' README.md RELEASING.md AGENTS.md CLAUDE.md Docs Sources --glob '*.md'; then
   echo "[lint-source-gates] Failed: documentation still references v-prefixed release tags"
   exit 1
 fi
 
 echo "[lint-source-gates] Checking documentation for renamed path mismatch policy symbols"
-if rg -n 'NonPrefixPathRewritePolicy|NonPrefixPathRewriteResolution|nonPrefixPathRewritePolicy' README.md RELEASING.md CLAUDE.md Docs Sources --glob '*.md'; then
+if rg -n 'NonPrefixPathRewritePolicy|NonPrefixPathRewriteResolution|nonPrefixPathRewritePolicy' README.md RELEASING.md AGENTS.md CLAUDE.md Docs Sources --glob '*.md'; then
   echo "[lint-source-gates] Failed: documentation still references legacy path mismatch symbols"
   exit 1
 fi
 
 echo "[lint-source-gates] Checking documentation for legacy effect module names"
-if rg -n 'Sources/InnoRouterEffects/NavigationEffectHandler.swift|Sources/InnoRouterEffects/DeepLinkEffectHandler.swift' README.md RELEASING.md CLAUDE.md Docs Sources --glob '*.md'; then
+if rg -n 'Sources/InnoRouterEffects/NavigationEffectHandler.swift|Sources/InnoRouterEffects/DeepLinkEffectHandler.swift' README.md RELEASING.md AGENTS.md CLAUDE.md Docs Sources --glob '*.md'; then
   echo "[lint-source-gates] Failed: documentation still references legacy effect implementation paths"
   exit 1
 fi
